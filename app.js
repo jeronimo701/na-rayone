@@ -389,8 +389,8 @@ function questPreview(r){
   if(r.recipient)meta.append(make("span","quest-to","Для: "+r.recipient));
   box.append(meta);
  }
- const timer=deadlineBadge(r);if(timer)box.append(timer);
  if(r.note)box.append(make("div","quest-text",r.note));
+ const timer=deadlineBadge(r);if(timer)box.append(timer);
  if(r.recipient)box.append(make("small","quest-to-footer","Для: "+r.recipient));
  if(r.place)box.append(make("small","quest-place",r.place));
  return box;
@@ -451,8 +451,8 @@ function render(){
  open.className="card-open";open.setAttribute("aria-label","Показать миссию: "+r.title);const b=make("span","badge");b.innerHTML=glyph(r.kind);b.setAttribute("aria-hidden","true");
  const name=make("div");name.append(make("span","type",label),make("h3","",r.title));open.append(b,name);card.append(open);
  if(rewardOf(r.reward))card.append(hearts(r.reward));
- const timer=deadlineBadge(r);if(timer)card.append(timer);
- if(r.note)card.append(make("p","",r.note));if(r.place||r.point)card.append(make("div","place",r.place||(r.point.join(", "))));
+ if(r.note)card.append(make("p","",r.note));
+ const timer=deadlineBadge(r);if(timer)card.append(timer);if(r.place||r.point)card.append(make("div","place",r.place||(r.point.join(", "))));
  const ops=make("div","card-ops");card.append(ops);
  action(done.has(r.id)?"Вернуть в список":"Готово",()=>{if(done.has(r.id))done.delete(r.id);else done.add(r.id);if(!write(KEY+":"+ns+":done",[...done]))ping("Отметка не сохранилась");render()},ops);
  action("Фото",()=>{photoId=r.id;$("photo").click()},ops);

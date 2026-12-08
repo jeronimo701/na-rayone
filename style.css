@@ -362,6 +362,6 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 .mission-deadline[data-phase="expired"]{color:var(--timer-hot);border-color:var(--timer-hot-border);background:var(--timer-hot-bg)}
 .mission-deadline[data-phase="done"]{color:var(--ink);border-color:var(--edge);background:transparent}
 :root[data-theme=zelda] .mission-deadline{--timer-ink:#66401d;--timer-line:#b5874a;--timer-bg:#e2c88d61;--timer-hot:#741c24;--timer-hot-border:#b65053;--timer-hot-bg:#f3c8b8}
-:root[data-theme=vice] .mission-deadline{--timer-ink:#a7f8ed;--timer-line:#51a8aa;--timer-bg:#2d6b7148}
+:root[data-theme=vice] .mission-deadline{--timer-ink:#ffd092;--timer-line:#a96d4d;--timer-bg:#9f65392b}
 @keyframes deadline-breathe{from{box-shadow:0 0 0 0 #e14b6033}to{box-shadow:0 0 0 3px #e14b6018,0 0 9px #e14b6050}}
 @media(prefers-reduced-motion:reduce){.mission-deadline[data-phase="last-minute"]{animation:none}}
