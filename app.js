@@ -23,7 +23,7 @@ const PRESETS=[
 const rewardOf=n=>Number.isInteger(n)&&n>=1&&n<=3?n:0;
 function hearts(n){const e=make("span","reward-hearts","+"+"♥".repeat(n));e.setAttribute("aria-label","Сердечки: "+n);return e}
 const THEMES={zelda:["Зельда","АТЛАС РАЙОНА"],vice:["Vice City","НОЧНОЙ РАЙОН"],vi:["GTA VI","КАРТА РАЙОНА"]};
-const CENTER=[55.6803,37.8972], LIMIT=8, MAXCODE=6500, KEY="district-missions-v1";
+const CENTER=[55.695017,37.662776], homeZoom=()=>matchMedia("(max-width: 760px)").matches?14:15, LIMIT=8, MAXCODE=6500, KEY="district-missions-v1";
 const field=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 const uid=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36);
 const validPoint=(p)=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=85&&Math.abs(p[1])<=180;
@@ -134,9 +134,10 @@ async function imageBlob(f){
  }finally{i.close()}
 }
 function forgetPhoto(id){if(photoUrl.has(id)){URL.revokeObjectURL(photoUrl.get(id));photoUrl.delete(id)}}
-const map=window.L?L.map("map",{zoomControl:false,scrollWheelZoom:true}).setView(CENTER,14):null;
+const map=window.L?L.map("map",{zoomControl:false,scrollWheelZoom:true}).setView(CENTER,homeZoom()):null;
 const markers=map?L.layerGroup().addTo(map):null;
 const draftMarker=map?L.layerGroup().addTo(map):null;
+const privateLocation=map?L.layerGroup().addTo(map):null;
 const edgeNodes=new Map();
 let edgeFrame=0;
 function queueEdges(){
@@ -272,7 +273,7 @@ if(map){
  map.on("move zoom resize",queueEdges);
  styleMap(theme);
 }else{$("map-error").hidden=false}
-function fit(){if(!map)return;const points=rows.filter(x=>x.point).map(x=>x.point);if(points.length===1)map.setView(points[0],15);else if(points.length)map.fitBounds(points,{padding:[48,48],maxZoom:16});else map.setView(CENTER,14)}
+function fit(){if(!map)return;const points=rows.filter(x=>x.point).map(x=>x.point);if(points.length===1)map.setView(points[0],15);else if(points.length)map.fitBounds(points,{padding:[48,48],maxZoom:16});else map.setView(CENTER,homeZoom())}
 function pinIcon(r,cls){
  const reward=rewardOf(r.reward);
  const markup='<span class="map-medallion"><svg class="mission-orbit" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="27" pathLength="100"/></svg><span class="pin '+cls+'" style="--pin:'+C[r.kind][2]+'">'+glyph(r.kind)+'</span>'+(reward?'<b class="pin-heart" aria-hidden="true">♥</b>':'')+'</span>';
@@ -408,6 +409,32 @@ function paintPoint(){
 for(const n of ["title","note","place"])$("mission-form").elements[n].addEventListener("input",()=>{if(n!=="place")discardPresetUndo();paintPoint()});
 $("add").onclick=()=>openEditor();
 $("fit").onclick=fit;
+const locateButton=$("locate-me");
+locateButton.onclick=()=>{
+ if(!map||!navigator.geolocation||!window.isSecureContext){ping("Геопозиция недоступна. Открой сайт по HTTPS.");return}
+ locateButton.disabled=true;locateButton.textContent="Ищу…";
+ const reset=()=>{locateButton.disabled=false;locateButton.textContent="Я на карте"};
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+  reset();
+  const p=[coords.latitude,coords.longitude],acc=coords.accuracy;
+  if(!validPoint(p)){ping("Устройство не вернуло точную позицию.");return}
+  privateLocation.clearLayers();
+  if(Number.isFinite(acc)&&acc>0)L.circle(p,{radius:acc,weight:1,color:"#3f87e7",fillOpacity:.13,interactive:false}).addTo(privateLocation);
+  const you=L.divIcon({className:"you-location",html:'<span class="you-dot"></span>',iconSize:[20,20],iconAnchor:[10,10]});
+  L.marker(p,{icon:you,title:"Вы здесь",interactive:false,keyboard:false,zIndexOffset:900}).addTo(privateLocation);
+  const bounds=Number.isFinite(acc)&&acc>120?L.latLng(p).toBounds(acc*2):null;
+  const maxZoom=bounds?Math.max(3,Math.min(16,map.getBoundsZoom(bounds,false,[50,70]))):16;
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce)map.setView(p,maxZoom,{animate:false});else map.flyTo(p,maxZoom,{duration:1.05});
+  ping(Number.isFinite(acc)?"Вы здесь · точность около "+Math.max(1,Math.round(acc))+" м":"Вы здесь");
+ },err=>{
+  reset();
+  if(err.code===1)ping("Доступ к геопозиции не разрешён. Его можно включить в настройках сайта.");
+  else if(err.code===3)ping("Устройство не успело определить позицию. Попробуй ещё раз.");
+  else ping("Не удалось определить позицию. Проверь, включена ли геолокация.");
+ },{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+};
+
 $("pick").onclick=()=>{if(!map){ping("Карта не загрузилась");return}picking=true;map.getContainer().classList.add("choosing-point");$("map-mode").textContent="КЛИК ПО КАРТЕ · ПОСТАВИТЬ МЕТКУ";$("map").scrollIntoView({block:"nearest"})};
 function stopPicking(){picking=false;map?.getContainer().classList.remove("choosing-point");$("map-mode").textContent=isShared?"ОТКРОЙ МИССИЮ":"КЛИК ПО КАРТЕ · НОВАЯ МИССИЯ";paintPoint()}
 function useMapPoint(latlng){
@@ -430,9 +457,9 @@ $("mission-form").onsubmit=e=>{
 $("sample").onclick=()=>{
  if(rows.length+3>60){ping("В доске помещается до 60 миссий");return}
  const demo=[
- {kind:"coffee",title:"Кофе на двоих",note:"Два капучино. Себе тоже возьми.",place:"Рядом со станцией",point:[55.6816,37.8965]},
- {kind:"shop",title:"Снабжение штаба",note:"Забрать что-нибудь к чаю.",place:"Магазин у сквера",point:[55.6777,37.8926]},
- {kind:"pickup",title:"Встретиться после работы",note:"Отметь как выполнено, когда будете на месте.",place:"Точка встречи",point:[55.684,37.901]}].map(x=>({...x,id:uid()}));
+ {kind:"coffee",title:"Кофе на двоих",note:"Два капучино. Себе тоже возьми.",place:"Рядом с Технопарком",point:[55.69445,37.6640]},
+ {kind:"shop",title:"Снабжение штаба",note:"Забрать что-нибудь к чаю.",place:"У метро",point:[55.69542,37.66455]},
+ {kind:"pickup",title:"Встретиться после работы",note:"Отметь как выполнено, когда будете на месте.",place:"Точка встречи",point:[55.69635,37.66085]}].map(x=>({...x,id:uid()}));
  if(saveRows([...rows,...demo])){render();fit()}
 };
 $("photo").onchange=async e=>{

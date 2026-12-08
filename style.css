@@ -176,3 +176,10 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 .edge-mission:focus-visible{outline:2px solid white;outline-offset:3px}
 :root[data-theme=zelda] .edge-mission{color:#6b471c;background:#f8e4b5;border-color:#6b471c}
 :root[data-theme=vice] .edge-mission{box-shadow:0 0 11px var(--edge-tone);border-radius:7px}
+
+.map-tools{position:absolute;z-index:600;top:16px;right:15px;display:flex;gap:6px;align-items:flex-end}
+.map-tools .map-btn{position:static;padding:8px 10px}
+#locate-me::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#65b1ff;margin-right:6px;box-shadow:0 0 0 2px #65b1ff50}
+.you-location{pointer-events:none}
+.you-dot{display:block;width:20px;height:20px;background:#227de7;border:3px solid white;border-radius:50%;box-shadow:0 1px 6px #14244eaa}
+@media(max-width:760px){.map-tools{gap:4px;flex-direction:column;right:8px;top:11px}.map-tools .map-btn{padding:6px 8px;font-size:10px}}
