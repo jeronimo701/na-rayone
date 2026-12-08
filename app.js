@@ -31,7 +31,7 @@ function clean(v){
  if(!v||typeof v!=="object")return null;
  const title=field(v.title,60),id=field(v.id,48);
  if(!title||!/^[\w-]{1,48}$/.test(id))return null;
- return {id,title,kind:Object.hasOwn(C,v.kind)?v.kind:"other",note:field(v.note,200),place:field(v.place,70),point:validPoint(v.point)?v.point.map(n=>+n.toFixed(5)):null,...(rewardOf(v.reward)?{reward:v.reward}:{})};
+ return {id,title,kind:Object.hasOwn(C,v.kind)?v.kind:"other",note:field(v.note,200),place:field(v.place,70),point:validPoint(v.point)?v.point.map(n=>+n.toFixed(5)):null,...(rewardOf(v.reward)?{reward:v.reward}:{}),...(field(v.sender,30)?{sender:field(v.sender,30)}:{}),...(field(v.recipient,30)?{recipient:field(v.recipient,30)}:{})};
 }
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -52,7 +52,7 @@ async function shortToken(rows){
  const legacy=token(rows);
  if(!globalThis.CompressionStream)return legacy;
  try{
-  const data=rows.map(r=>[r.title,kindOrder.indexOf(r.kind),r.note,r.place,r.point?.map(n=>Math.round(n*1e5))??null,rewardOf(r.reward)]);
+  const data=rows.map(r=>[r.title,kindOrder.indexOf(r.kind),r.note,r.place,r.point?.map(n=>Math.round(n*1e5))??null,rewardOf(r.reward),...(r.sender||r.recipient?[[r.sender||"",r.recipient||""]]:[])]);
   const source=new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream("deflate"));
   const compact="z."+b64(new Uint8Array(await new Response(source).arrayBuffer()));
   return compact.length<legacy.length?compact:legacy;
@@ -75,11 +75,11 @@ async function decodeAny(code){
  const payload=JSON.parse(await lengthLimitedText(new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate")),32000));
  if(!Array.isArray(payload)||!payload.length||payload.length>LIMIT)throw Error();
  const res=payload.map((r,i)=>{
-  if(!Array.isArray(r)||r.length!==6||!Number.isInteger(r[1])||!kindOrder[r[1]])return null;
+  if(!Array.isArray(r)||(r.length!==6&&r.length!==7)||!Number.isInteger(r[1])||!kindOrder[r[1]])return null;
   if(r[4]!==null&&(!Array.isArray(r[4])||r[4].length!==2||!r[4].every(Number.isInteger)))return null;
   const p=r[4]?.map(n=>n/1e5)??null;
   if(p&&!validPoint(p))return null;
-  return clean({id:"mission-"+i,title:r[0],kind:kindOrder[r[1]],note:r[2],place:r[3],point:p,reward:r[5]});
+  return clean({id:"mission-"+i,title:r[0],kind:kindOrder[r[1]],note:r[2],place:r[3],point:p,reward:r[5],sender:Array.isArray(r[6])?r[6][0]:null,recipient:Array.isArray(r[6])?r[6][1]:null});
  });
  if(res.some(x=>!x))throw Error();return res;
 }
@@ -110,6 +110,8 @@ else{const arr=read(KEY,[]);if(Array.isArray(arr))rows=arr.map(clean).filter(Boo
 const ns=isShared?"recv-"+scopeKey(raw):"owner";
 let done=new Set(read(KEY+":"+ns+":done",[])), focus=null, editId=null, point=null, picking=false, photoId=null, bell=0;
 const photoUrl=new Map();
+const avatarKey="@profile/avatar";
+let avatarUrl=null,avatarRevision=0,previewPin=null;
 let dbPromise;
 function db(){
  if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const q=indexedDB.open("district-local-media",1);q.onupgradeneeded=()=>q.result.createObjectStore("photos");q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(Error("Хранилище занято"))});
@@ -270,7 +272,7 @@ if(map){
  map.attributionControl.setPrefix(false);
  L.control.zoom({position:"bottomleft",zoomInTitle:"Приблизить",zoomOutTitle:"Отдалить"}).addTo(map);
  map.on("click",e=>useMapPoint(e.latlng));
- map.on("move zoom resize",queueEdges);
+ map.on("move zoom resize",()=>{queueEdges();positionPreview()});
  styleMap(theme);
 }else{$("map-error").hidden=false}
 function fit(){if(!map)return;const points=rows.filter(x=>x.point).map(x=>x.point);if(points.length===1)map.setView(points[0],15);else if(points.length)map.fitBounds(points,{padding:[48,48],maxZoom:16});else map.setView(CENTER,homeZoom())}
@@ -279,17 +281,56 @@ function pinIcon(r,cls){
  const markup='<span class="map-medallion"><svg class="mission-orbit" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="27" pathLength="100"/></svg><span class="pin '+cls+'" style="--pin:'+C[r.kind][2]+'">'+glyph(r.kind)+'</span>'+(reward?'<b class="pin-heart" aria-hidden="true">♥</b>':'')+'</span>';
  return L.divIcon({className:"mission-pin"+(cls==="drafting"?" pending-pin":""),html:markup,iconSize:[42,48],iconAnchor:[21,43],tooltipAnchor:[0,-20]});
 }
+function avatarContents(el,r){
+ if(!isShared&&avatarUrl){const img=make("img");img.alt="";img.src=avatarUrl;el.append(img);return;}
+ const from=field(r.sender,30);
+ if(from)el.textContent=from.split(/\s+/u).slice(0,2).map(part=>Array.from(part)[0]).join("").toLocaleUpperCase("ru");
+ else el.innerHTML=glyph(r.kind);
+}
+function syncAvatar(){
+ const m=$("mission-form").elements,a=$("profile-preview");a.replaceChildren();
+ avatarContents(a,{sender:m.sender.value,kind:m.kind.value||"other"});
+ $("remove-avatar").hidden=!avatarUrl;
+}
 function questPreview(r){
- const box=make("div","quest-preview");
- const badge=make("span","quest-preview-badge");badge.innerHTML=glyph(r.kind);badge.setAttribute("aria-hidden","true");
+ const box=make("div","quest-preview"),head=make("header","quest-preview-head");
+ const badge=make("span","quest-preview-badge");badge.setAttribute("aria-hidden","true");avatarContents(badge,r);
  const copy=make("div","quest-preview-copy");
  copy.append(make("strong","",r.title||"Название миссии"));
- if(rewardOf(r.reward))copy.append(hearts(r.reward));
- if(r.note)copy.append(make("span","quest-text",r.note));
- if(r.place)copy.append(make("small","",r.place));
- box.append(badge,copy);return box;
+ if(r.sender)copy.append(make("small","quest-from","От: "+r.sender));
+ head.append(badge,copy);box.append(head);
+ if(rewardOf(r.reward)||r.recipient){
+  const meta=make("div","quest-meta");
+  if(rewardOf(r.reward))meta.append(hearts(r.reward));
+  if(r.recipient)meta.append(make("span","","Для: "+r.recipient));
+  box.append(meta);
+ }
+ if(r.note)box.append(make("div","quest-text",r.note));
+ if(r.place)box.append(make("small","quest-place",r.place));
+ return box;
 }
-function showPreview(pin,r){pin.bindTooltip(questPreview(r),{direction:"auto",offset:[16,0],permanent:true,className:"quest-tooltip",opacity:1}).openTooltip()}
+function previewPlacement(pin){
+ const p=map.latLngToContainerPoint(pin.getLatLng()),size=map.getSize();
+ const ed=$("editor");
+ const safeY=ed.open&&matchMedia("(max-width:760px)").matches
+  ?Math.max(96,Math.min(size.y,ed.getBoundingClientRect().top-map.getContainer().getBoundingClientRect().top)):size.y;
+ const width=Math.min(matchMedia("(max-width:760px)").matches?310:400,size.x-28),pad=14;
+ if(size.x-p.x>=width+38+pad)return {direction:"right",offset:[32,0]};
+ if(p.x>=width+38+pad)return {direction:"left",offset:[-32,0]};
+ const shift=Math.min(size.x-pad-width/2,Math.max(pad+width/2,p.x))-p.x;
+ return {direction:p.y>230||safeY-p.y<210?"top":"bottom",offset:[shift,p.y>230||safeY-p.y<210?-27:27]};
+}
+function positionPreview(){
+ if(!previewPin?.getTooltip()?.isOpen())return;
+ const tip=previewPin.getTooltip(),next=previewPlacement(previewPin);
+ if(tip.options.direction===next.direction&&tip.options.offset[0]===next.offset[0]&&tip.options.offset[1]===next.offset[1])return;
+ const el=tip.getElement();if(el)el.classList.remove("leaflet-tooltip-left","leaflet-tooltip-right","leaflet-tooltip-top","leaflet-tooltip-bottom");
+ Object.assign(tip.options,next);tip.update();
+}
+function showPreview(pin,r){
+ previewPin=pin;
+ pin.bindTooltip(questPreview(r),{...previewPlacement(pin),permanent:true,className:"quest-tooltip",opacity:1}).openTooltip();
+}
 function drawMap(){if(!map)return;queueEdges();markers.clearLayers();
  for(const r of rows){if(!r.point)continue;
  const selected=r.id===focus;
@@ -384,6 +425,8 @@ for(let n=0;n<=3;n++){
 let pending=null,pendingSkin="";
 function openEditor(r){const m=$("mission-form").elements;r=r||{title:"",kind:"other",note:"",place:"",point:null};
  discardPresetUndo();$("more-quests").open=false;editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;
+ const profile=read(KEY+":last-profile",{});m.sender.value=r.sender??(!r.id?field(profile.sender,30):"");m.recipient.value=r.recipient??(!r.id?field(profile.recipient,30):"");
+ $("quest-profile").open=false;syncAvatar();
  m.reward.value=String(rewardOf(r.reward));m.kind.value=r.kind;
  $("edit-title").textContent=editId?"Правка миссии":"Новая миссия";
  if(!$("editor").open)$("editor").show();
@@ -396,17 +439,17 @@ function paintPoint(){
  if(!draftMarker)return;
  if(!point||!$("editor").open){draftMarker.clearLayers();pending=null;return}
  const m=$("mission-form").elements;
- const r={kind:m.kind.value||"other",reward:Number(m.reward.value),title:m.title.value,note:m.note.value,place:m.place.value};
+ const r={kind:m.kind.value||"other",reward:Number(m.reward.value),title:m.title.value,note:m.note.value,place:m.place.value,sender:m.sender.value,recipient:m.recipient.value};
  const skin=r.kind+":"+r.reward;
  if(!pending){
   pending=L.marker(point,{icon:pinIcon(r,"drafting"),interactive:false,keyboard:false}).addTo(draftMarker);pendingSkin=skin;showPreview(pending,r);
  }else{
   pending.setLatLng(point);
   if(pendingSkin!==skin){pending.setIcon(pinIcon(r,"drafting"));pendingSkin=skin}
-  pending.setTooltipContent(questPreview(r));
+  pending.setTooltipContent(questPreview(r));positionPreview();
  }
 }
-for(const n of ["title","note","place"])$("mission-form").elements[n].addEventListener("input",()=>{if(n!=="place")discardPresetUndo();paintPoint()});
+for(const n of ["title","note","place","sender","recipient"])$("mission-form").elements[n].addEventListener("input",()=>{if(n==="title"||n==="note")discardPresetUndo();if(n==="sender")syncAvatar();paintPoint()});
 $("add").onclick=()=>openEditor();
 $("fit").onclick=fit;
 const locateButton=$("locate-me");
@@ -449,10 +492,10 @@ $("editor").addEventListener("close",()=>{document.body.classList.remove("editin
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("editor").open&&!$("theme-picker").open&&!$("sharing").open&&!$("deletion").open){e.preventDefault();$("editor").close()}});
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.close).close()));
 $("mission-form").onsubmit=e=>{
- e.preventDefault();const m=e.currentTarget.elements,r=clean({id:editId||uid(),title:m.title.value,kind:m.kind.value,note:m.note.value,place:m.place.value,reward:Number(m.reward.value),point});
+ e.preventDefault();const m=e.currentTarget.elements,r=clean({id:editId||uid(),title:m.title.value,kind:m.kind.value,note:m.note.value,place:m.place.value,reward:Number(m.reward.value),sender:m.sender.value,recipient:m.recipient.value,point});
  if(!r){ping("Добавь название");return}
  if(!editId&&rows.length>=60){ping("В доске помещается до 60 миссий");return}
- if(saveRows(editId?rows.map(x=>x.id===editId?r:x):[...rows,r])){$("editor").close();activate(r)}
+ if(saveRows(editId?rows.map(x=>x.id===editId?r:x):[...rows,r])){write(KEY+":last-profile",{sender:r.sender||"",recipient:r.recipient||""});$("editor").close();activate(r)}
 };
 $("sample").onclick=()=>{
  if(rows.length+3>60){ping("В доске помещается до 60 миссий");return}
@@ -461,6 +504,24 @@ $("sample").onclick=()=>{
  {kind:"shop",title:"Снабжение штаба",note:"Забрать что-нибудь к чаю.",place:"У метро",point:[55.69542,37.66455]},
  {kind:"pickup",title:"Встретиться после работы",note:"Отметь как выполнено, когда будете на месте.",place:"Точка встречи",point:[55.69635,37.66085]}].map(x=>({...x,id:uid()}));
  if(saveRows([...rows,...demo])){render();fit()}
+};
+$("choose-avatar").onclick=()=>$("quest-avatar").click();
+function installAvatar(blob){
+ if(avatarUrl)URL.revokeObjectURL(avatarUrl);
+ avatarUrl=blob?URL.createObjectURL(blob):null;
+ syncAvatar();if($("editor").open)paintPoint();else drawMap();
+}
+if(!isShared)media("get",avatarKey).then(blob=>{if(blob&&avatarRevision===0)installAvatar(blob)}).catch(()=>{});
+$("quest-avatar").onchange=async e=>{
+ const f=e.target.files?.[0];e.target.value="";if(!f)return;
+ const revision=++avatarRevision;
+ try{const blob=await imageBlob(f);if(revision!==avatarRevision)return;await media("put",avatarKey,blob);if(revision===avatarRevision)installAvatar(blob)}
+ catch{ping("Не удалось сохранить аватар. Подойдёт JPG, PNG или WebP до 15 МБ.")}
+};
+$("remove-avatar").onclick=async()=>{
+ const revision=++avatarRevision;
+ try{await media("delete",avatarKey);if(revision===avatarRevision)installAvatar(null)}
+ catch{ping("Не удалось убрать аватар.")}
 };
 $("photo").onchange=async e=>{
  const f=e.target.files?.[0],id=photoId;e.target.value="";if(!f||!id)return;
