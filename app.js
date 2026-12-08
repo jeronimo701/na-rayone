@@ -4,7 +4,22 @@ const C={coffee:["Кофе","☕","#ff91c2"],shop:["Покупки","◇","#ffcc
 const ICON={coffee:'<path d="M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm12 1h2a3 3 0 0 1 0 6h-2M3 21h15M8 3v2m4-2v2"/>',shop:'<path d="M5 8h14l2 13H3zM9 9V6a3 3 0 0 1 6 0v3"/>',pickup:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10m-5-16 9 4"/>',other:'<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/>'};
 Object.assign(ICON,{gift:'<path d="M3 9h18v4H3zm2 4h14v8H5zm7-4v12m0-12C3 9 6 1 10 5l2 4c9 0 6-8 2-4z"/>',food:'<path d="M5 3v7m3-7v7m3-7v7M5 7h6M8 10v11m10 0V3c-3 2-4 5-4 8h4"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10m-9 11v-7h4v7"/>',date:'<path d="M12 20c-3-2-8-6-8-10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 4-5 8-8 10Z"/>'});
 const glyph=k=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+ICON[k]+'</svg>';
-const QUEST={gift:"Купить цветы",coffee:"Забрать кофе",food:"Заказать ужин",date:"Устроить свидание",pickup:"Забрать по пути",shop:"Зайти за покупками",home:"Забежать домой",other:"Выйти прогуляться"};
+const PRESETS=[
+ ["ozon","Ozon","Зайти в Ozon","Забери заказ в пункте выдачи Ozon.","pickup",2],
+ ["wb","Wildberries","Зайти в Wildberries","Забери заказ в пункте выдачи Wildberries.","pickup",2],
+ ["coffee","Кофе","Забрать кофе","Возьми любимый кофе с собой.","coffee",1],
+ ["shop","Продукты","Зайти за продуктами","Купи продукты по списку и возьми пакет, если нужен.","shop",2],
+ ["dinner","Ужин","Забрать ужин","Забери заказ из кафе и привези его домой.","food",3],
+ ["flowers","Цветы","Купить цветы","Выбери свежий букет по пути.","gift",2],
+ ["market","Яндекс Маркет","Зайти в Яндекс Маркет","Забери заказ в пункте выдачи Маркета.","pickup",2],
+ ["pharmacy","Аптека","Зайти в аптеку","Забери заранее оформленный заказ.","shop",2],
+ ["dessert","Десерт","Взять десерт","Возьми что-нибудь вкусное к чаю.","food",1],
+ ["date","Свидание","Устроить свидание","Встреть меня в отмеченном месте. Остальное — сюрприз.","date",3],
+ ["ride","Подхватить","Забрать по пути","Подъедь к отмеченной точке и напиши, когда будешь на месте.","pickup",2],
+ ["home","Дом","Забежать домой","Загляни домой по пути и забери то, о чём договорились.","home",1],
+ ["walk","Прогулка","Выйти прогуляться","Встретимся у метки и пройдёмся без спешки.","other",1],
+ ["gift","Подарок","Забрать подарок","Забери подготовленный подарок и не раскрывай сюрприз.","gift",3]
+];
 const rewardOf=n=>Number.isInteger(n)&&n>=1&&n<=3?n:0;
 function hearts(n){const e=make("span","reward-hearts","+"+"♥".repeat(n));e.setAttribute("aria-label","Сердечки: "+n);return e}
 const THEMES={zelda:["Зельда","АТЛАС РАЙОНА"],vice:["Vice City","НОЧНОЙ РАЙОН"],vi:["GTA VI","КАРТА РАЙОНА"]};
@@ -122,6 +137,63 @@ function forgetPhoto(id){if(photoUrl.has(id)){URL.revokeObjectURL(photoUrl.get(i
 const map=window.L?L.map("map",{zoomControl:false,scrollWheelZoom:true}).setView(CENTER,14):null;
 const markers=map?L.layerGroup().addTo(map):null;
 const draftMarker=map?L.layerGroup().addTo(map):null;
+const edgeNodes=new Map();
+let edgeFrame=0;
+function queueEdges(){
+ if(!map||edgeFrame)return;
+ edgeFrame=requestAnimationFrame(()=>{edgeFrame=0;drawEdges()});
+}
+function drawEdges(){
+ const size=map.getSize(),cx=size.x/2,cy=size.y/2;
+ const groups=[];
+ const available=rows.filter(r=>r.point&&(r.id!==editId||!$("editor").open)).map(r=>({...r,edgeKey:"saved-"+r.id}));
+ if(point&&$("editor").open){
+  const m=$("mission-form").elements;
+  available.unshift({point,kind:m.kind.value||"other",title:m.title.value||"Новая миссия",edgeKey:"draft",draft:true});
+ }
+ for(const r of available){
+  const center=map.getCenter(), delta=((r.point[1]-center.lng)%360+540)%360-180;
+  const screen=map.latLngToContainerPoint([r.point[0],center.lng+delta]);
+  if(screen.x>=10&&screen.x<=size.x-10&&screen.y>=12&&screen.y<=size.y-8)continue;
+  const dx=screen.x-cx,dy=screen.y-cy;
+  if(size.x<125||size.y<175||!dx&&!dy)continue;
+  const t=Math.min(dx?(cx-29)/Math.abs(dx):Infinity,dy?(cy-(dy<0?66:36))/Math.abs(dy):Infinity);
+  const x=cx+dx*t,y=cy+dy*t;
+  const candidate={r,x,y,angle:Math.atan2(dy,dx)*180/Math.PI,dist:Math.hypot(dx,dy),count:1};
+  const group=groups.findIndex(g=>Math.hypot(g.x-x,g.y-y)<44);
+  if(group<0)groups.push(candidate);
+  else{
+   const former=groups[group],n=former.count+1;
+   if(r.draft||(!former.r.draft&&(r.id===focus||(former.r.id!==focus&&candidate.dist<former.dist))))groups[group]={...candidate,count:n};
+   else former.count=n;
+  }
+ }
+ const keep=new Set();
+ for(const g of groups){
+  const {r}=g,k=r.edgeKey;keep.add(k);
+  let state=edgeNodes.get(k);
+  if(!state){
+   const b=make("button","edge-mission"),symbol=make("span","edge-symbol"),count=make("span","edge-count");
+   b.type="button";b.append(symbol,count);
+   b.onclick=()=>{
+    const target=edgeNodes.get(k)?.target;
+    if(!target)return;
+    if(target.draft){map.setView(target.point,Math.max(map.getZoom(),15));queueEdges()}
+    else activate(target);
+   };
+   $("edge-missions").append(b);state={b,symbol,count,kind:null,target:r};edgeNodes.set(k,state);
+  }
+  state.target=r;
+  if(state.kind!==r.kind){state.symbol.innerHTML=glyph(r.kind);state.b.style.setProperty("--edge-tone",C[r.kind][2]);state.kind=r.kind}
+  const label="Показать на карте: "+r.title+(g.count>1?" (миссий в этом направлении: "+g.count+")":"");
+  if(state.b.getAttribute("aria-label")!==label){state.b.setAttribute("aria-label",label);state.b.title=label;}
+  state.count.hidden=g.count===1;
+  if(g.count>1&&state.count.textContent!==String(g.count))state.count.textContent=String(g.count);
+  state.b.style.setProperty("--edge-angle",g.angle+"deg");
+  state.b.style.left=g.x+"px";state.b.style.top=g.y+"px";
+ }
+ for(const [k,s] of edgeNodes)if(!keep.has(k)){s.b.remove();edgeNodes.delete(k)}
+}
 const MAP_PALETTES={
  zelda:{paper:"#e8d8b4",land:"#dacaa5",park:"#b5ba85",water:"#8bafb1",major:"#faf0d2",road:"#f1e5c6",casing:"#b9a67c",building:"#cbb891",name:"#393022",halo:"#f8edce"},
  vice:{paper:"#242044",land:"#302954",park:"#385258",water:"#21437a",major:"#f18bb3",road:"#a3a4d4",casing:"#49406a",building:"#494270",name:"#f3dfff",halo:"#211b40"},
@@ -197,6 +269,7 @@ if(map){
  map.attributionControl.setPrefix(false);
  L.control.zoom({position:"bottomleft",zoomInTitle:"Приблизить",zoomOutTitle:"Отдалить"}).addTo(map);
  map.on("click",e=>useMapPoint(e.latlng));
+ map.on("move zoom resize",queueEdges);
  styleMap(theme);
 }else{$("map-error").hidden=false}
 function fit(){if(!map)return;const points=rows.filter(x=>x.point).map(x=>x.point);if(points.length===1)map.setView(points[0],15);else if(points.length)map.fitBounds(points,{padding:[48,48],maxZoom:16});else map.setView(CENTER,14)}
@@ -216,7 +289,7 @@ function questPreview(r){
  box.append(badge,copy);return box;
 }
 function showPreview(pin,r){pin.bindTooltip(questPreview(r),{direction:"auto",offset:[16,0],permanent:true,className:"quest-tooltip",opacity:1}).openTooltip()}
-function drawMap(){if(!map)return;markers.clearLayers();
+function drawMap(){if(!map)return;queueEdges();markers.clearLayers();
  for(const r of rows){if(!r.point)continue;
  const selected=r.id===focus;
  const pin=L.marker(r.point,{icon:pinIcon(r,selected?"focused":""),title:r.title}).addTo(markers);
@@ -268,23 +341,48 @@ function icons(k){
  paintPoint();
 }
 for(const [k,[name,,color]] of Object.entries(C)){
- const b=action("",()=>icons(k),$("icon-grid"));b.dataset.kind=k;b.style.setProperty("--icon-tone",color);
+ const b=action("",()=>{discardPresetUndo();icons(k)},$("icon-grid"));b.dataset.kind=k;b.style.setProperty("--icon-tone",color);
  const symbol=make("span","icon-symbol");symbol.innerHTML=glyph(k);b.append(symbol,make("span","icon-caption",name));b.setAttribute("aria-label",name);b.title=name;b.setAttribute("aria-pressed","false");
- const quick=action("",()=>{const t=$("mission-form").elements.title;if(!t.value.trim()||Object.values(QUEST).includes(t.value))t.value=QUEST[k];icons(k)},$("quick-quests"));
- const g=make("span","quick-icon");g.innerHTML=glyph(k);quick.append(g,make("span","",QUEST[k]));
 }
+let activePreset=null,presetUndo=null;
+function presetState(key){
+ activePreset=key;
+ document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.preset===key)));
+ $("undo-preset").hidden=!presetUndo;
+}
+function selectPreset(p){
+ const [key,,title,note,kind,reward]=p,m=$("mission-form").elements;
+ if(key===activePreset&&m.title.value===title&&m.note.value===note&&m.kind.value===kind&&Number(m.reward.value)===reward)return;
+ presetUndo={title:m.title.value,note:m.note.value,kind:m.kind.value,reward:Number(m.reward.value),key:activePreset};
+ m.title.value=title;m.note.value=note;m.kind.value=kind;m.reward.value=String(reward);
+ icons(kind);setReward(reward);presetState(key);
+}
+function discardPresetUndo(){presetUndo=null;presetState(null)}
+$("undo-preset").onclick=()=>{
+ if(!presetUndo)return;
+ const m=$("mission-form").elements,snapshot=presetUndo;
+ m.title.value=snapshot.title;m.note.value=snapshot.note;
+ m.kind.value=snapshot.kind;m.reward.value=String(snapshot.reward);
+ icons(snapshot.kind);setReward(snapshot.reward);presetUndo=null;presetState(snapshot.key);
+ document.querySelector('[data-preset="'+(snapshot.key??PRESETS[0][0])+'"]')?.focus({preventScroll:true});
+};
+PRESETS.forEach((p,i)=>{
+ const [key,label,,,kind]=p;
+ const b=action("",()=>selectPreset(p),$(i<6?"quick-quests":"extra-quests"));b.dataset.preset=key;b.setAttribute("aria-pressed","false");
+ const g=make("span","quick-icon");g.innerHTML=glyph(kind);b.append(g,make("span","",label));
+});
 function setReward(n){
  $("mission-form").elements.reward.value=String(n);
  $("reward-grid").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.reward)===n)));
  paintPoint();
 }
 for(let n=0;n<=3;n++){
- const b=action(n?"+"+"♥".repeat(n):"Без награды",()=>setReward(n),$("reward-grid"));b.dataset.reward=n;
+ const b=action(n?"+"+"♥".repeat(n):"Без награды",()=>{discardPresetUndo();setReward(n)},$("reward-grid"));b.dataset.reward=n;
  if(n)b.setAttribute("aria-label","Сердечки: "+n);
 }
 let pending=null,pendingSkin="";
 function openEditor(r){const m=$("mission-form").elements;r=r||{title:"",kind:"other",note:"",place:"",point:null};
- editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;
+ discardPresetUndo();$("more-quests").open=false;editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;
  m.reward.value=String(rewardOf(r.reward));m.kind.value=r.kind;
  $("edit-title").textContent=editId?"Правка миссии":"Новая миссия";
  if(!$("editor").open)$("editor").show();
@@ -292,6 +390,7 @@ function openEditor(r){const m=$("mission-form").elements;r=r||{title:"",kind:"o
  if(!matchMedia("(max-width: 760px)").matches)m.title.focus({preventScroll:true});
 }
 function paintPoint(){
+ queueEdges();
  $("coords").textContent=point?"Метка: "+point.join(", ")+" · можно перенести":"Кликни по карте, чтобы поставить метку.";
  if(!draftMarker)return;
  if(!point||!$("editor").open){draftMarker.clearLayers();pending=null;return}
@@ -306,7 +405,7 @@ function paintPoint(){
   pending.setTooltipContent(questPreview(r));
  }
 }
-for(const n of ["title","note","place"])$("mission-form").elements[n].addEventListener("input",paintPoint);
+for(const n of ["title","note","place"])$("mission-form").elements[n].addEventListener("input",()=>{if(n!=="place")discardPresetUndo();paintPoint()});
 $("add").onclick=()=>openEditor();
 $("fit").onclick=fit;
 $("pick").onclick=()=>{if(!map){ping("Карта не загрузилась");return}picking=true;map.getContainer().classList.add("choosing-point");$("map-mode").textContent="КЛИК ПО КАРТЕ · ПОСТАВИТЬ МЕТКУ";$("map").scrollIntoView({block:"nearest"})};

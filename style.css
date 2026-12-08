@@ -120,3 +120,59 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 @media(prefers-reduced-motion:reduce){
  :root[data-theme=vi] .map-medallion:has(.focused,.drafting) .mission-orbit,.world .quest-tooltip{animation:none}
 }
+
+/* The preview stays distinct from the map without a heavy rectangular frame. */
+.world .quest-preview{
+ min-width:200px;max-width:min(286px,52vw);padding:13px 15px;gap:11px;
+ border:1px solid #ffffff2e;border-top:1px solid #f68bb366;border-radius:15px;
+ background:linear-gradient(147deg,#242b42f7,#191d30f5);box-shadow:0 8px 23px #12162e67
+}
+.quest-preview-copy{gap:5px}
+.quest-preview strong{font:750 15px/1.25 system-ui;text-transform:none}
+.quest-preview-badge{border-radius:9px;background:#96365e66;color:#ffc5d8}
+.quest-preview .reward-hearts{line-height:1.15}
+.quest-preview .quest-text{font-size:12px;line-height:1.43}
+:root[data-theme=vi] #editor[open]{border-radius:15px}
+.preset-panel{margin:10px 0 13px}
+.preset-label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.74rem;font-weight:650;color:var(--muted);min-height:23px}
+#undo-preset{font:inherit;padding:3px 5px;color:var(--pink);background:transparent;border:0;text-decoration:underline}
+.preset-panel .preset-choices{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.preset-panel .preset-choices button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 8px;font-size:11px;border-radius:10px}
+.preset-panel .preset-choices button[aria-pressed=true]{border-color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink);color:var(--ink)}
+#more-quests summary{margin-top:8px;font-size:.72rem;color:var(--muted);cursor:pointer;width:max-content}
+#more-quests[open] summary{color:var(--pink)}
+:root[data-theme=zelda] .map-medallion:has(.focused,.drafting)::before,
+:root[data-theme=vice] .map-medallion:has(.focused,.drafting)::before{
+ content:"";position:absolute;pointer-events:none;display:block;z-index:-1
+}
+:root[data-theme=zelda] .map-medallion:has(.focused,.drafting)::before{
+ inset:-5px 0 auto;margin:auto;width:38px;height:38px;border:2px solid #f5ce6d;
+ box-shadow:0 0 16px #ffc45e91;border-radius:6px;transform:rotate(45deg);
+ animation:zelda-beacon 2.5s ease-out infinite
+}
+:root[data-theme=vice] .map-medallion:has(.focused,.drafting)::before{
+ left:-5px;top:-6px;width:48px;height:48px;border-radius:12px;
+ border:2px solid #ff87d5;box-shadow:0 0 15px #ff45b996,inset 0 0 9px #a249fd8c;
+ animation:vice-neon 1.85s ease-in-out infinite alternate
+}
+@keyframes zelda-beacon{0%{opacity:.9;transform:rotate(45deg) scale(.88)}78%,100%{opacity:0;transform:rotate(45deg) scale(1.39)}}
+@keyframes vice-neon{0%{opacity:.58;transform:scale(.91)}100%{opacity:1;transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){
+ :root[data-theme=zelda] .map-medallion:has(.focused,.drafting)::before,
+ :root[data-theme=vice] .map-medallion:has(.focused,.drafting)::before{animation:none}
+}
+@media(max-width:760px){.world .quest-preview{min-width:min(158px,50vw);max-width:min(220px,50vw);padding:8px 9px;gap:6px}.quest-preview strong{font-size:13px}}
+
+/* Screen-space arrows: the arrow points along the ray from map centre to mission. */
+#edge-missions{position:absolute;inset:0;z-index:550;pointer-events:none}
+.edge-mission{position:absolute;pointer-events:auto;display:grid;place-items:center;width:34px;height:34px;padding:0;
+ transform:translate(-50%,-50%);border-radius:50%;border:1px solid var(--edge-tone);background:#1b2234f0;color:var(--edge-tone);
+ box-shadow:0 2px 8px #10162f90}
+.edge-mission::after{content:"";position:absolute;width:8px;height:11px;left:calc(50% - 4px);top:calc(50% - 5.5px);
+ background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%,26% 50%);
+ transform:rotate(var(--edge-angle)) translateX(21px);pointer-events:none}
+.edge-symbol{display:grid;place-items:center}.edge-symbol svg{width:18px;height:18px}
+.edge-count{position:absolute;top:-6px;right:-5px;min-width:16px;padding:2px 3px;border-radius:9px;font:700 9px/1 system-ui;color:#182135;background:var(--edge-tone)}
+.edge-mission:focus-visible{outline:2px solid white;outline-offset:3px}
+:root[data-theme=zelda] .edge-mission{color:#6b471c;background:#f8e4b5;border-color:#6b471c}
+:root[data-theme=vice] .edge-mission{box-shadow:0 0 11px var(--edge-tone);border-radius:7px}
