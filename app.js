@@ -1,9 +1,12 @@
-(()=>{"use strict";
+(async()=>{"use strict";
 const $=id=>document.getElementById(id), make=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e};
 const C={coffee:["Кофе","☕","#ff91c2"],shop:["Покупки","◇","#ffcc88"],pickup:["Забрать / отвезти","↗","#98e7d4"],other:["Другое","✦","#c7bbff"],gift:["Подарок","◇","#ff9abd"],food:["Еда","⊙","#ffc479"],home:["Дом","⌂","#b8c8fa"],date:["Свидание","♡","#ff98ad"]};
 const ICON={coffee:'<path d="M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm12 1h2a3 3 0 0 1 0 6h-2M3 21h15M8 3v2m4-2v2"/>',shop:'<path d="M5 8h14l2 13H3zM9 9V6a3 3 0 0 1 6 0v3"/>',pickup:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10m-5-16 9 4"/>',other:'<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/>'};
 Object.assign(ICON,{gift:'<path d="M3 9h18v4H3zm2 4h14v8H5zm7-4v12m0-12C3 9 6 1 10 5l2 4c9 0 6-8 2-4z"/>',food:'<path d="M5 3v7m3-7v7m3-7v7M5 7h6M8 10v11m10 0V3c-3 2-4 5-4 8h4"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10m-9 11v-7h4v7"/>',date:'<path d="M12 20c-3-2-8-6-8-10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 4-5 8-8 10Z"/>'});
 const glyph=k=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+ICON[k]+'</svg>';
+const QUEST={gift:"Купить цветы",coffee:"Забрать кофе",food:"Заказать ужин",date:"Устроить свидание",pickup:"Забрать по пути",shop:"Зайти за покупками",home:"Забежать домой",other:"Выйти прогуляться"};
+const rewardOf=n=>Number.isInteger(n)&&n>=1&&n<=3?n:0;
+function hearts(n){const e=make("span","reward-hearts","♥".repeat(n));e.setAttribute("aria-label","Сердечки: "+n);return e}
 const THEMES={zelda:["Зельда","АТЛАС РАЙОНА"],vice:["Vice City","НОЧНОЙ РАЙОН"],vi:["GTA VI","КАРТА РАЙОНА"]};
 const CENTER=[55.6803,37.8972], LIMIT=8, MAXCODE=6500, KEY="district-missions-v1";
 const field=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
@@ -13,7 +16,7 @@ function clean(v){
  if(!v||typeof v!=="object")return null;
  const title=field(v.title,60),id=field(v.id,48);
  if(!title||!/^[\w-]{1,48}$/.test(id))return null;
- return {id,title,kind:Object.hasOwn(C,v.kind)?v.kind:"other",note:field(v.note,200),place:field(v.place,70),point:validPoint(v.point)?v.point.map(n=>+n.toFixed(5)):null};
+ return {id,title,kind:Object.hasOwn(C,v.kind)?v.kind:"other",note:field(v.note,200),place:field(v.place,70),point:validPoint(v.point)?v.point.map(n=>+n.toFixed(5)):null,...(rewardOf(v.reward)?{reward:v.reward}:{})};
 }
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -27,6 +30,43 @@ function decode(code){
  const o=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(value));
  if(o?.v!==1||!Array.isArray(o.t)||o.t.length<1||o.t.length>LIMIT)throw Error();
  const cleaned=o.t.map(clean);if(cleaned.some(x=>!x)||new Set(cleaned.map(x=>x.id)).size!==cleaned.length)throw Error();return cleaned;
+}
+const kindOrder=["coffee","shop","pickup","other","gift","food","home","date"];
+const b64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+async function shortToken(rows){
+ const legacy=token(rows);
+ if(!globalThis.CompressionStream)return legacy;
+ try{
+  const data=rows.map(r=>[r.title,kindOrder.indexOf(r.kind),r.note,r.place,r.point?.map(n=>Math.round(n*1e5))??null,rewardOf(r.reward)]);
+  const source=new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream("deflate"));
+  const compact="z."+b64(new Uint8Array(await new Response(source).arrayBuffer()));
+  return compact.length<legacy.length?compact:legacy;
+ }catch{return legacy}
+}
+async function lengthLimitedText(stream,cap){
+ const reader=stream.getReader(),dec=new TextDecoder("utf-8",{fatal:true});let size=0,text="";
+ try{
+  for(;;){const {value,done}=await reader.read();if(done)break;
+   size+=value.length;if(size>cap)throw Error("Слишком длинная ссылка");
+   text+=dec.decode(value,{stream:true});
+  }
+  return text+dec.decode();
+ }catch(e){await reader.cancel().catch(()=>{});throw e}
+}
+async function decodeAny(code){
+ if(!code.startsWith("z."))return decode(code);
+ if(!/^z\.[A-Za-z0-9_-]{1,6498}$/.test(code))throw Error();
+ const bin=Uint8Array.from(atob(code.slice(2).replaceAll("-","+").replaceAll("_","/")),x=>x.charCodeAt(0));
+ const payload=JSON.parse(await lengthLimitedText(new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate")),32000));
+ if(!Array.isArray(payload)||!payload.length||payload.length>LIMIT)throw Error();
+ const res=payload.map((r,i)=>{
+  if(!Array.isArray(r)||r.length!==6||!Number.isInteger(r[1])||!kindOrder[r[1]])return null;
+  if(r[4]!==null&&(!Array.isArray(r[4])||r[4].length!==2||!r[4].every(Number.isInteger)))return null;
+  const p=r[4]?.map(n=>n/1e5)??null;
+  if(p&&!validPoint(p))return null;
+  return clean({id:"mission-"+i,title:r[0],kind:kindOrder[r[1]],note:r[2],place:r[3],point:p,reward:r[5]});
+ });
+ if(res.some(x=>!x))throw Error();return res;
 }
 function scopeKey(str){let a=2166136261,b=0x9e3779b9;for(let i=0;i<str.length;i++){a=Math.imul(a^str.charCodeAt(i),16777619);b=Math.imul(b+str.charCodeAt(i),31)}return (a>>>0).toString(36)+(b>>>0).toString(36)}
 function ping(msg){$("toast").textContent=msg;$("toast").hidden=false;clearTimeout(ping.timer);ping.timer=setTimeout(()=>$("toast").hidden=true,4500)}
@@ -50,7 +90,7 @@ document.querySelectorAll("[data-style]").forEach(b=>b.onclick=()=>{
 });
 const raw=location.hash.slice(1), isShared=raw.startsWith("missions=");
 let rows=[], invalid=false;
-if(isShared){try{rows=decode(raw.slice(9))}catch{invalid=true}}
+if(isShared){try{rows=await decodeAny(raw.slice(9))}catch{invalid=true}}
 else{const arr=read(KEY,[]);if(Array.isArray(arr))rows=arr.map(clean).filter(Boolean).slice(0,60)}
 const ns=isShared?"recv-"+scopeKey(raw):"owner";
 let done=new Set(read(KEY+":"+ns+":done",[])), focus=null, editId=null, point=null, picking=false, photoId=null, bell=0;
@@ -85,7 +125,7 @@ const draftMarker=map?L.layerGroup().addTo(map):null;
 const MAP_PALETTES={
  zelda:{paper:"#e8d8b4",land:"#dacaa5",park:"#b5ba85",water:"#8bafb1",major:"#faf0d2",road:"#f1e5c6",casing:"#b9a67c",building:"#cbb891",name:"#393022",halo:"#f8edce"},
  vice:{paper:"#242044",land:"#302954",park:"#385258",water:"#21437a",major:"#f18bb3",road:"#a3a4d4",casing:"#49406a",building:"#494270",name:"#f3dfff",halo:"#211b40"},
- vi:{paper:"#c9c9db",land:"#bcbdd3",park:"#8eaf80",water:"#288fb0",major:"#ffebbd",road:"#eef1f9",casing:"#9ca7bc",building:"#acaec8",name:"#20293d",halo:"#f5f7ff"}
+ vi:{paper:"#c6cbd8",land:"#bfc6d5",park:"#80aa7b",water:"#2d9abd",major:"#fff0cb",road:"#e7eaf2",casing:"#9ea8bd",building:"#aeb8c9",name:"#f7f9ff",halo:"#242c49"}
 };
 let vector=null,raster=null,styleRevision=0,styleRaw=null,startTimer=0;
 function colourStyle(raw,t){
@@ -100,11 +140,28 @@ function colourStyle(raw,t){
    else if(k==="building")paint["fill-color"]=p.building;
    else if(k==="landuse")paint["fill-color"]=p.land;
   }
+  if(t==="vi"){
+   // A quiet map underneath the mission markers: water and road hierarchy lead.
+   if(id==="water"){
+    paint["fill-outline-color"]="#59b2cd";
+    const edge={id:"coast-soft",type:"line",source:l.source,"source-layer":k,paint:{"line-color":"#79c8dc","line-width":5,"line-blur":2,"line-opacity":.43}};
+    if(l.filter)edge.filter=l.filter;
+    spec.layers.splice(spec.layers.indexOf(l)+1,0,edge);
+   }
+   if(id==="park_outline")paint["line-color"]="#6a9f87";
+   if(id==="landcover_wood")paint["fill-color"]="#91b497";
+   if(id==="landcover_grass")paint["fill-color"]="#b8cfaa";
+   if(id==="building")paint["fill-outline-color"]="#a08fa0";
+   if(k==="poi"||(k==="transportation"&&l.type==="symbol")||/shield/.test(id))l.layout={...l.layout,visibility:"none"};
+  }
   if(l.type==="line"&&k==="waterway")paint["line-color"]=p.water;
   if(l.type==="line"&&k==="transportation"&&/^(road|bridge|tunnel)_/.test(id)&&!/rail|hatching|path/.test(id))
    paint["line-color"]=id.endsWith("_casing")?p.casing:/motorway|trunk|primary/.test(id)?p.major:p.road;
-  if(l.type==="symbol"&&l.layout?.["text-field"]&&!/shield|highway/.test(id)){
-   paint["text-color"]=p.name;paint["text-halo-color"]=p.halo;paint["text-halo-width"]=1.4;
+  if(t==="vi"&&l.type==="line"&&k==="transportation"&&/rail|path_pedestrian/.test(id)){
+   paint["line-color"]="#847b92";paint["line-opacity"]=/hatching/.test(id)?.45:.64;
+  }
+  if(l.type==="symbol"&&l.layout?.["text-field"]&&!/shield/.test(id)&&(t==="vi"||!/highway/.test(id))){
+   paint["text-color"]=p.name;paint["text-halo-color"]=p.halo;paint["text-halo-width"]=t==="vi"?1.75:1.4;
    if(["place","water_name","poi"].includes(k))l.layout["text-field"]=["coalesce",["get","name:ru"],["get","name"],["get","name:en"],""];
   }
  }
@@ -143,11 +200,27 @@ if(map){
  styleMap(theme);
 }else{$("map-error").hidden=false}
 function fit(){if(!map)return;const points=rows.filter(x=>x.point).map(x=>x.point);if(points.length===1)map.setView(points[0],15);else if(points.length)map.fitBounds(points,{padding:[48,48],maxZoom:16});else map.setView(CENTER,14)}
+function pinIcon(r,cls){
+ const reward=rewardOf(r.reward);
+ const markup='<span class="map-medallion"><span class="pin '+cls+'" style="--pin:'+C[r.kind][2]+'">'+glyph(r.kind)+'</span>'+(reward?'<b class="pin-heart" aria-hidden="true">♥</b>':'')+'</span>';
+ return L.divIcon({className:"mission-pin"+(cls==="drafting"?" pending-pin":""),html:markup,iconSize:[42,48],iconAnchor:[21,43],tooltipAnchor:[0,-20]});
+}
+function questPreview(r){
+ const box=make("div","quest-preview");
+ const badge=make("span","quest-preview-badge");badge.innerHTML=glyph(r.kind);badge.setAttribute("aria-hidden","true");
+ const copy=make("div","quest-preview-copy");
+ copy.append(make("strong","",r.title||"Название миссии"));
+ if(rewardOf(r.reward))copy.append(hearts(r.reward));
+ if(r.note)copy.append(make("span","quest-text",r.note));
+ if(r.place)copy.append(make("small","",r.place));
+ box.append(badge,copy);return box;
+}
+function showPreview(pin,r){pin.bindTooltip(questPreview(r),{direction:"auto",offset:[16,0],permanent:true,className:"quest-tooltip",opacity:1}).openTooltip()}
 function drawMap(){if(!map)return;markers.clearLayers();
  for(const r of rows){if(!r.point)continue;
- const [,sign,color]=C[r.kind];
- const icon=L.divIcon({className:"mission-pin",html:'<span class="pin'+(r.id===focus?' focused':'')+'" style="--pin:'+color+'">'+glyph(r.kind)+'</span>',iconSize:[35,35]});
- const pin=L.marker(r.point,{icon,title:r.title}).addTo(markers);
+ const selected=r.id===focus;
+ const pin=L.marker(r.point,{icon:pinIcon(r,selected?"focused":""),title:r.title}).addTo(markers);
+ if(selected&&!$("editor").open)showPreview(pin,r);
  pin.on("click",e=>{if($("editor").open)useMapPoint(e.latlng);else activate(r,true)});
  }}
 function activate(r,scroll=false){focus=r.id;if(map&&r.point)map.setView(r.point,Math.max(map.getZoom(),15));render();if(scroll){document.querySelector(".card.active")?.scrollIntoView({block:"nearest",behavior:"smooth"})}}
@@ -159,8 +232,10 @@ function render(){
  if(!rows.length){$("list").append(make("p","empty",invalid?"Ссылка повреждена или не поддерживается.":"Пока пусто. Добавь поручение или открой пример."));}
  for(const r of rows){
  const [label,sign,color]=C[r.kind],card=make("article","card"+(focus===r.id?" active":"")+(done.has(r.id)?" done":""));card.style.setProperty("--tag",color);
- const open=action("",()=>activate(r));open.className="card-open";const b=make("span","badge");b.innerHTML=glyph(r.kind);b.setAttribute("aria-hidden","true");
+ const open=action("",e=>{activate(r);if(!e.detail)document.querySelector(".card.active .card-open")?.focus({preventScroll:true})});
+ open.className="card-open";open.setAttribute("aria-label","Показать миссию: "+r.title);const b=make("span","badge");b.innerHTML=glyph(r.kind);b.setAttribute("aria-hidden","true");
  const name=make("div");name.append(make("span","type",label),make("h3","",r.title));open.append(b,name);card.append(open);
+ if(rewardOf(r.reward))card.append(hearts(r.reward));
  if(r.note)card.append(make("p","",r.note));if(r.place||r.point)card.append(make("div","place",r.place||(r.point.join(", "))));
  const ops=make("div","card-ops");card.append(ops);
  action(done.has(r.id)?"Вернуть в список":"Готово",()=>{if(done.has(r.id))done.delete(r.id);else done.add(r.id);if(!write(KEY+":"+ns+":done",[...done]))ping("Отметка не сохранилась");render()},ops);
@@ -194,22 +269,44 @@ function icons(k){
 }
 for(const [k,[name,,color]] of Object.entries(C)){
  const b=action("",()=>icons(k),$("icon-grid"));b.dataset.kind=k;b.style.setProperty("--icon-tone",color);
- const symbol=make("span","icon-symbol");symbol.innerHTML=glyph(k);b.append(symbol,make("span","",name));b.setAttribute("aria-pressed","false");
+ const symbol=make("span","icon-symbol");symbol.innerHTML=glyph(k);b.append(symbol,make("span","icon-caption",name));b.setAttribute("aria-label",name);b.title=name;b.setAttribute("aria-pressed","false");
+ const quick=action("",()=>{const t=$("mission-form").elements.title;if(!t.value.trim()||Object.values(QUEST).includes(t.value))t.value=QUEST[k];icons(k)},$("quick-quests"));
+ const g=make("span","quick-icon");g.innerHTML=glyph(k);quick.append(g,make("span","",QUEST[k]));
 }
+function setReward(n){
+ $("mission-form").elements.reward.value=String(n);
+ $("reward-grid").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.reward)===n)));
+ paintPoint();
+}
+for(let n=0;n<=3;n++){
+ const b=action(n?"♥".repeat(n):"Без награды",()=>setReward(n),$("reward-grid"));b.dataset.reward=n;
+ if(n)b.setAttribute("aria-label","Сердечки: "+n);
+}
+let pending=null,pendingSkin="";
 function openEditor(r){const m=$("mission-form").elements;r=r||{title:"",kind:"other",note:"",place:"",point:null};
  editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;
+ m.reward.value=String(rewardOf(r.reward));m.kind.value=r.kind;
  $("edit-title").textContent=editId?"Правка миссии":"Новая миссия";
- if(!$("editor").open)$("editor").show();icons(r.kind);m.title.focus({preventScroll:true})}
+ if(!$("editor").open)$("editor").show();
+ document.body.classList.add("editing-quest");drawMap();icons(r.kind);setReward(rewardOf(r.reward));
+ if(!matchMedia("(max-width: 760px)").matches)m.title.focus({preventScroll:true});
+}
 function paintPoint(){
- $("coords").textContent=point?"Метка: "+point.join(", ")+" · кликни карту, чтобы перенести":"Кликни по карте. Метка появится сразу.";
+ $("coords").textContent=point?"Метка: "+point.join(", ")+" · можно перенести":"Кликни по карте, чтобы поставить метку.";
  if(!draftMarker)return;
- draftMarker.clearLayers();
- if(point&&$("editor").open){
- const k=$("mission-form").elements.kind.value||"other";
- const icon=L.divIcon({className:"pending-pin",html:'<span class="pin drafting" style="--pin:'+C[k][2]+'">'+glyph(k)+'</span>',iconSize:[35,35]});
- L.marker(point,{icon,interactive:false,keyboard:false}).addTo(draftMarker);
+ if(!point||!$("editor").open){draftMarker.clearLayers();pending=null;return}
+ const m=$("mission-form").elements;
+ const r={kind:m.kind.value||"other",reward:Number(m.reward.value),title:m.title.value,note:m.note.value,place:m.place.value};
+ const skin=r.kind+":"+r.reward;
+ if(!pending){
+  pending=L.marker(point,{icon:pinIcon(r,"drafting"),interactive:false,keyboard:false}).addTo(draftMarker);pendingSkin=skin;showPreview(pending,r);
+ }else{
+  pending.setLatLng(point);
+  if(pendingSkin!==skin){pending.setIcon(pinIcon(r,"drafting"));pendingSkin=skin}
+  pending.setTooltipContent(questPreview(r));
  }
 }
+for(const n of ["title","note","place"])$("mission-form").elements[n].addEventListener("input",paintPoint);
 $("add").onclick=()=>openEditor();
 $("fit").onclick=fit;
 $("pick").onclick=()=>{if(!map){ping("Карта не загрузилась");return}picking=true;map.getContainer().classList.add("choosing-point");$("map-mode").textContent="КЛИК ПО КАРТЕ · ПОСТАВИТЬ МЕТКУ";$("map").scrollIntoView({block:"nearest"})};
@@ -222,11 +319,11 @@ function useMapPoint(latlng){
  if($("editor").open){point=selected;stopPicking()}
  else openEditor({point:selected,title:"",kind:"other",note:"",place:""});
 }
-$("editor").addEventListener("close",()=>{point=null;stopPicking()});
+$("editor").addEventListener("close",()=>{document.body.classList.remove("editing-quest");point=null;stopPicking();drawMap()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("editor").open&&!$("theme-picker").open&&!$("sharing").open&&!$("deletion").open){e.preventDefault();$("editor").close()}});
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.close).close()));
 $("mission-form").onsubmit=e=>{
- e.preventDefault();const m=e.currentTarget.elements,r=clean({id:editId||uid(),title:m.title.value,kind:m.kind.value,note:m.note.value,place:m.place.value,point});
+ e.preventDefault();const m=e.currentTarget.elements,r=clean({id:editId||uid(),title:m.title.value,kind:m.kind.value,note:m.note.value,place:m.place.value,reward:Number(m.reward.value),point});
  if(!r){ping("Добавь название");return}
  if(!editId&&rows.length>=60){ping("В доске помещается до 60 миссий");return}
  if(saveRows(editId?rows.map(x=>x.id===editId?r:x):[...rows,r])){$("editor").close();activate(r)}
@@ -243,12 +340,19 @@ $("photo").onchange=async e=>{
  const f=e.target.files?.[0],id=photoId;e.target.value="";if(!f||!id)return;
  try{const b=await imageBlob(f);await media("put",id,b);forgetPhoto(id);render();ping("Фото сохранено только в этом браузере")}catch{ping("Фото не сохранилось. Нужен JPG, PNG или WebP до 15 МБ и доступное хранилище.")}
 };
-function updateURL(){
+let shareRevision=0;
+async function updateURL(){
+ const rev=++shareRevision;
  const checked=[...$("share-list").querySelectorAll("input:checked")].map(x=>x.value),selection=rows.filter(x=>checked.includes(x.id));let msg="",url="";
+ $("share-url").value="";$("copy").disabled=true;
  if(!selection.length)msg="Выбери хотя бы одну миссию.";
  else if(selection.length>LIMIT)msg="На одну ссылку можно выбрать до восьми миссий.";
- else{const code=token(selection);if(code.length>MAXCODE)msg="Ссылка слишком длинная. Выбери меньше миссий или сократи описания.";
- else{const u=new URL(location.href);u.search="";u.hash="missions="+code;url=u.href;msg="Фото не попадут в ссылку. На localhost и при открытии файлом ссылка доступна только на этом компьютере."}}
+ else{
+  $("share-note").textContent="Собираю короткую ссылку…";
+  const code=await shortToken(selection);if(rev!==shareRevision)return;
+  if(code.length>MAXCODE)msg="Ссылка слишком длинная. Выбери меньше миссий или сократи описания.";
+  else{const u=new URL(location.href);u.search="";u.hash="missions="+code;url=u.href;msg="Данные миссий находятся в самой ссылке. Фото и отметки не передаются."}
+ }
  $("share-url").value=url;$("share-note").textContent=msg;$("copy").disabled=!url;
 }
 $("share").onclick=()=>{

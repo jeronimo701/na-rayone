@@ -51,3 +51,55 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 @media(max-width:1020px) and (min-width:761px){#editor[open]{width:292px}}
 @media(max-width:760px){#editor[open]{inset:auto 8px 8px;margin:0;width:auto;max-height:50dvh;padding:13px 16px}.theme-grid{gap:5px}.skin-card{padding:5px}.skin-card small{font-size:10px}.skin-card b{font-size:14px}.map-hud{max-width:55%}.map-hud small{white-space:normal;font-size:8px}}
 
+
+/* One real button stretches across the card; secondary controls remain independent. */
+.card{position:relative}
+.card-open::after{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer}
+.card-open:focus-visible{outline:0}
+.card-open:focus-visible::after{outline:2px solid var(--tag);outline-offset:3px}
+.card:has(.card-open:hover){border-color:var(--tag)}
+.card-ops{pointer-events:none}
+.card-ops button{position:relative;z-index:1;pointer-events:auto}
+:root[data-theme=vi] .world{background:#dfd8ce}
+:root[data-theme=vi] .world::after{content:"";position:absolute;inset:0;z-index:350;pointer-events:none;background:radial-gradient(ellipse at 85% 0%,#ffe5ae62,transparent 58%),linear-gradient(145deg,transparent 38%,#b37a9440);box-shadow:inset 0 0 75px #44355634}
+:root[data-theme=vi] .map-hud{border-color:#bf6f9d;color:#fff5ed;background:#24233be8}
+:root[data-theme=vi] .live-dot{background:#ffafbc;box-shadow:0 0 14px #ff8ab5}
+:root[data-theme=vi] .pin{background:linear-gradient(155deg,#ffe2b2,var(--pin) 72%);color:#29203e;border-color:#fff7ec}
+:root[data-theme=vi] .leaflet-tile-pane{filter:sepia(.16) saturate(.8) contrast(1.06)}
+:root[data-theme=vi] .vector-map .leaflet-tile-pane{filter:none}
+.skin-card[data-style=vi]{--s-land:#d9c9c5;--s-water:#429dbb;--s-road:#fff1c9;--s-mark:#29203e;--s-plate:#ffb3bf}
+
+/* Mission marker and the live, non-intercepting map preview. */
+.map-medallion{display:grid;place-items:start center;position:relative;width:42px;height:48px}
+:root[data-theme=vi] .world::after{background:radial-gradient(ellipse at 70% 10%,#d9f2ff27,transparent 58%);box-shadow:inset 0 0 56px #20294c28}
+:root[data-theme=vi] .map-medallion .pin{position:relative;width:36px;height:36px;border-radius:50% 50% 50% 12%;transform:rotate(-45deg);background:#f5eff0;color:#af245e;border:2px solid #fff;box-shadow:0 3px 7px #1a24488c;z-index:1}
+:root[data-theme=vi] .map-medallion .pin svg{transform:rotate(45deg);stroke-width:2.35}
+:root[data-theme=vi] .map-medallion:before{content:"";position:absolute;width:39px;height:16px;top:29px;border:2px solid #fff9;border-radius:50%;box-shadow:0 1px 4px #19243d66;opacity:0}
+:root[data-theme=vi] .map-medallion:has(.focused,.drafting):before{opacity:1;animation:map-ring 550ms ease-out}
+:root[data-theme=vi] .pin.focused,:root[data-theme=vi] .pin.drafting{outline:0;border-color:#ff87ba}
+.pin-heart{position:absolute;top:-5px;right:0;color:#ff5e9d;text-shadow:0 1px 2px #441628,0 0 2px white;font:700 17px/1 system-ui;z-index:2}
+.world .quest-tooltip{background:none;border:0;padding:0;box-shadow:none;pointer-events:none}
+.world .quest-tooltip:before{display:none}
+.quest-preview{display:flex;gap:10px;align-items:flex-start;padding:12px 15px;min-width:170px;max-width:min(255px,55vw);white-space:normal;overflow-wrap:anywhere;background:#191e33ed;color:#fff3f7;border-top:3px solid #e45791;box-shadow:0 8px 26px #111a3880;animation:quest-rise 200ms ease-out}
+.quest-preview-copy{display:grid;gap:5px;min-width:0}.quest-preview strong{text-transform:uppercase;font:800 14px/1.21 system-ui}
+.quest-preview small,.quest-text{color:#d6d6e6;white-space:pre-wrap}.quest-preview-badge{background:#792048;color:#fff2f7;display:grid;place-items:center;width:30px;height:30px;flex:none}
+.reward-hearts{display:inline-block;color:#ff86b9;letter-spacing:.12em;font:800 14px system-ui}.card>.reward-hearts{margin-top:8px}
+#quick-quests,#reward-grid{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+#quick-quests button,#reward-grid button{display:flex;gap:5px;align-items:center;padding:5px 7px;font-size:11px;min-height:30px}
+.quick-icon{line-height:0}.quick-icon svg{width:13px;height:13px}
+#reward-grid button[data-reward]:not([data-reward="0"]){color:#ff8bbd;font-size:15px;letter-spacing:.09em}
+#reward-grid button[aria-pressed=true]{background:#732047;border-color:#f17aaa;color:#fff}
+#reward-grid button[aria-pressed=true]:focus-visible{outline:2px solid white;outline-offset:2px}
+:root[data-theme=vi] #editor[open]{background:#15192c;border:1px solid #30344b;border-top:3px solid #d64e86;border-radius:5px;animation:quest-slide 200ms ease-out}
+:root[data-theme=vi] #icon-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+:root[data-theme=vi] .icon-caption{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+:root[data-theme=vi] #icon-grid button{position:relative;min-height:34px;padding:3px}
+:root[data-theme=vi] #icon-grid button[aria-pressed=true]{background:#81204d;border-color:#f174a9}
+:root[data-theme=vi] #icon-grid button[aria-pressed=true] .icon-symbol{color:#fff2fa}
+:root[data-theme=vi] #editor label,:root[data-theme=vi] #editor fieldset legend{letter-spacing:.065em;font-size:.77rem;font-weight:700}
+:root[data-theme=vi] .editing-quest .map-hud{border-color:#ef83b4}
+@keyframes quest-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes quest-slide{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes map-ring{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+@media(max-width:760px){:root[data-theme=vi] #editor[open]{max-height:50dvh}.quest-preview{min-width:124px;padding:8px 10px}.quest-preview strong{font-size:12px}.quest-preview-badge{width:24px;height:24px}}
+@media(prefers-reduced-motion:reduce){.quest-preview,#editor[open],.map-medallion:before{animation:none!important}}
