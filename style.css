@@ -234,3 +234,28 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 @media(prefers-reduced-motion:reduce){
  :root:is([data-theme=zelda],[data-theme=vice]) .map-medallion .pin:is(.focused,.drafting){animation:none}
 }
+
+@font-face{font-family:QuestCondensed;src:url("./RobotoCondensed-Variable.ttf") format("truetype");font-style:normal;font-weight:100 900;font-display:swap}
+.quest-gratitude,.quest-to-footer{display:none}
+/* GTA VI: the badge/title, reward sentence and instructions share one rhythm. */
+:root[data-theme=vi] .world .quest-preview{
+ font-family:QuestCondensed,"Arial Narrow",Arial,sans-serif;gap:10px;
+ border:0;border-top:3px solid #9d2151;border-radius:4px;
+ background:linear-gradient(116deg,#202c43f2,#162237f7);color:#f8f8fb;box-shadow:0 8px 20px #0d1e375a
+}
+:root[data-theme=vi] .quest-preview-head{gap:13px}
+:root[data-theme=vi] .quest-preview .quest-preview-badge{width:40px;height:40px;border-radius:2px;background:#86103f;color:#fff;font:800 26px/1 QuestCondensed,"Arial Narrow",Arial,sans-serif}
+:root[data-theme=vi] .quest-preview strong{color:inherit;font:850 25px/1.02 QuestCondensed,"Arial Narrow",Arial,sans-serif;letter-spacing:0;text-transform:uppercase;overflow-wrap:anywhere}
+:root[data-theme=vi] .quest-preview :is(.quest-from,.quest-to){display:none}
+:root[data-theme=vi] .quest-meta:not(:has(.quest-gratitude,.reward-hearts)){display:none}
+:root[data-theme=vi] .quest-preview .quest-meta{gap:7px;color:inherit}
+:root[data-theme=vi] .quest-preview .quest-gratitude{display:inline}
+:root[data-theme=vi] .quest-preview :is(.quest-gratitude,.quest-text){font:400 17px/1.34 QuestCondensed,"Arial Narrow",Arial,sans-serif;color:inherit}
+:root[data-theme=vi] .quest-preview .reward-hearts{color:#ff69ac}
+:root[data-theme=vi] .quest-preview .heart-art{width:15px;height:15px}
+:root[data-theme=vi] .quest-preview .quest-to-footer{display:block;color:#c0cadb;font-size:12px}
+@media(max-width:760px){
+ :root[data-theme=vi] .quest-preview strong{font-size:20px}
+ :root[data-theme=vi] .quest-preview :is(.quest-gratitude,.quest-text){font-size:15px}
+ :root[data-theme=vi] .quest-preview .quest-preview-badge{width:33px;height:33px;font-size:21px}
+}

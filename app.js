@@ -316,6 +316,16 @@ function syncAvatar(){
  avatarContents(a,{sender:m.sender.value,kind:m.kind.value||"other"});
  $("remove-avatar").hidden=!avatarUrl;
 }
+const gratefulFem=new Set(["люсия","варя","варвара","елена","лена","анна","аня","мария","маша","екатерина","катя","ольга","настя","анастасия","алиса"]);
+const gratefulMasc=new Set(["дмитрий","дима","данте","александр","алексей","кирилл","михаил","андрей","сергей","егор","иван","артём","артем"]);
+function gratitude(sender){
+ const name=field(sender,30);
+ if(!name)return "Отправитель будет благодарен.";
+ const first=name.split(/\s+/u)[0].toLocaleLowerCase("ru");
+ if(gratefulFem.has(first))return name+" будет благодарна.";
+ if(gratefulMasc.has(first))return name+" будет благодарен.";
+ return name+" это оценит.";
+}
 function questPreview(r){
  const box=make("div","quest-preview"),head=make("header","quest-preview-head");
  const badge=make("span","quest-preview-badge");badge.setAttribute("aria-hidden","true");avatarContents(badge,r);
@@ -323,13 +333,15 @@ function questPreview(r){
  copy.append(make("strong","",r.title||"Название миссии"));
  if(r.sender)copy.append(make("small","quest-from","От: "+r.sender));
  head.append(badge,copy);box.append(head);
- if(rewardOf(r.reward)||r.recipient){
+ if(rewardOf(r.reward)||r.recipient||r.sender){
   const meta=make("div","quest-meta");
   if(rewardOf(r.reward))meta.append(hearts(r.reward));
-  if(r.recipient)meta.append(make("span","","Для: "+r.recipient));
+  if(rewardOf(r.reward)||r.sender)meta.append(make("span","quest-gratitude",gratitude(r.sender)));
+  if(r.recipient)meta.append(make("span","quest-to","Для: "+r.recipient));
   box.append(meta);
  }
  if(r.note)box.append(make("div","quest-text",r.note));
+ if(r.recipient)box.append(make("small","quest-to-footer","Для: "+r.recipient));
  if(r.place)box.append(make("small","quest-place",r.place));
  return box;
 }
