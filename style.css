@@ -74,13 +74,11 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 :root[data-theme=vi] .world::after{background:radial-gradient(ellipse at 70% 10%,#d9f2ff27,transparent 58%);box-shadow:inset 0 0 56px #20294c28}
 :root[data-theme=vi] .map-medallion .pin{position:relative;width:36px;height:36px;border-radius:50% 50% 50% 12%;transform:rotate(-45deg);background:#f5eff0;color:#af245e;border:2px solid #fff;box-shadow:0 3px 7px #1a24488c;z-index:1}
 :root[data-theme=vi] .map-medallion .pin svg{transform:rotate(45deg);stroke-width:2.35}
-:root[data-theme=vi] .map-medallion:before{content:"";position:absolute;width:39px;height:16px;top:29px;border:2px solid #fff9;border-radius:50%;box-shadow:0 1px 4px #19243d66;opacity:0}
-:root[data-theme=vi] .map-medallion:has(.focused,.drafting):before{opacity:1;animation:map-ring 550ms ease-out}
 :root[data-theme=vi] .pin.focused,:root[data-theme=vi] .pin.drafting{outline:0;border-color:#ff87ba}
 .pin-heart{position:absolute;top:-5px;right:0;color:#ff5e9d;text-shadow:0 1px 2px #441628,0 0 2px white;font:700 17px/1 system-ui;z-index:2}
 .world .quest-tooltip{background:none;border:0;padding:0;box-shadow:none;pointer-events:none}
 .world .quest-tooltip:before{display:none}
-.quest-preview{display:flex;gap:10px;align-items:flex-start;padding:12px 15px;min-width:170px;max-width:min(255px,55vw);white-space:normal;overflow-wrap:anywhere;background:#191e33ed;color:#fff3f7;border-top:3px solid #e45791;box-shadow:0 8px 26px #111a3880;animation:quest-rise 200ms ease-out}
+.quest-preview{display:flex;gap:10px;align-items:flex-start;padding:12px 15px;min-width:170px;max-width:min(255px,55vw);white-space:normal;overflow-wrap:anywhere;background:#191e33ed;color:#fff3f7;border-top:3px solid #e45791;box-shadow:0 8px 26px #111a3880}
 .quest-preview-copy{display:grid;gap:5px;min-width:0}.quest-preview strong{text-transform:uppercase;font:800 14px/1.21 system-ui}
 .quest-preview small,.quest-text{color:#d6d6e6;white-space:pre-wrap}.quest-preview-badge{background:#792048;color:#fff2f7;display:grid;place-items:center;width:30px;height:30px;flex:none}
 .reward-hearts{display:inline-block;color:#ff86b9;letter-spacing:.12em;font:800 14px system-ui}.card>.reward-hearts{margin-top:8px}
@@ -103,3 +101,22 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 @keyframes map-ring{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
 @media(max-width:760px){:root[data-theme=vi] #editor[open]{max-height:50dvh}.quest-preview{min-width:124px;padding:8px 10px}.quest-preview strong{font-size:12px}.quest-preview-badge{width:24px;height:24px}}
 @media(prefers-reduced-motion:reduce){.quest-preview,#editor[open],.map-medallion:before{animation:none!important}}
+
+/* The orbit is separate from Leaflet's positioned marker, so it keeps spinning on pan. */
+.mission-orbit{display:none}
+:root[data-theme=vi] .map-medallion .pin{background:#202842;color:#ff86b9;border-color:#f9f5fc}
+:root[data-theme=vi] .map-medallion .pin.focused,:root[data-theme=vi] .map-medallion .pin.drafting{border-color:#fff}
+:root[data-theme=vi] .map-medallion:hover .pin{border-color:#ffa8cc}
+:root[data-theme=vi] .map-medallion:has(.focused,.drafting) .mission-orbit{
+ display:block;position:absolute;top:-12px;left:-10px;width:62px;height:62px;z-index:0;
+ pointer-events:none;filter:drop-shadow(0 1px 1px #252c52) drop-shadow(0 0 3px #1a234889);
+ animation:mission-orbit-turn 6s linear infinite
+}
+.mission-orbit circle{fill:none;stroke:#fbf7ff;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:36 14 36 14}
+.world .quest-tooltip{--quest-enter-x:8px;animation:quest-tooltip-in 300ms cubic-bezier(.19,.78,.26,1) both}
+.world .leaflet-tooltip-left.quest-tooltip{--quest-enter-x:-8px}
+@keyframes mission-orbit-turn{to{transform:rotate(1turn)}}
+@keyframes quest-tooltip-in{from{opacity:0;translate:var(--quest-enter-x) 3px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){
+ :root[data-theme=vi] .map-medallion:has(.focused,.drafting) .mission-orbit,.world .quest-tooltip{animation:none}
+}

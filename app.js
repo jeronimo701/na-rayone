@@ -6,7 +6,7 @@ Object.assign(ICON,{gift:'<path d="M3 9h18v4H3zm2 4h14v8H5zm7-4v12m0-12C3 9 6 1 
 const glyph=k=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+ICON[k]+'</svg>';
 const QUEST={gift:"Купить цветы",coffee:"Забрать кофе",food:"Заказать ужин",date:"Устроить свидание",pickup:"Забрать по пути",shop:"Зайти за покупками",home:"Забежать домой",other:"Выйти прогуляться"};
 const rewardOf=n=>Number.isInteger(n)&&n>=1&&n<=3?n:0;
-function hearts(n){const e=make("span","reward-hearts","♥".repeat(n));e.setAttribute("aria-label","Сердечки: "+n);return e}
+function hearts(n){const e=make("span","reward-hearts","+"+"♥".repeat(n));e.setAttribute("aria-label","Сердечки: "+n);return e}
 const THEMES={zelda:["Зельда","АТЛАС РАЙОНА"],vice:["Vice City","НОЧНОЙ РАЙОН"],vi:["GTA VI","КАРТА РАЙОНА"]};
 const CENTER=[55.6803,37.8972], LIMIT=8, MAXCODE=6500, KEY="district-missions-v1";
 const field=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
@@ -202,7 +202,7 @@ if(map){
 function fit(){if(!map)return;const points=rows.filter(x=>x.point).map(x=>x.point);if(points.length===1)map.setView(points[0],15);else if(points.length)map.fitBounds(points,{padding:[48,48],maxZoom:16});else map.setView(CENTER,14)}
 function pinIcon(r,cls){
  const reward=rewardOf(r.reward);
- const markup='<span class="map-medallion"><span class="pin '+cls+'" style="--pin:'+C[r.kind][2]+'">'+glyph(r.kind)+'</span>'+(reward?'<b class="pin-heart" aria-hidden="true">♥</b>':'')+'</span>';
+ const markup='<span class="map-medallion"><svg class="mission-orbit" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="27" pathLength="100"/></svg><span class="pin '+cls+'" style="--pin:'+C[r.kind][2]+'">'+glyph(r.kind)+'</span>'+(reward?'<b class="pin-heart" aria-hidden="true">♥</b>':'')+'</span>';
  return L.divIcon({className:"mission-pin"+(cls==="drafting"?" pending-pin":""),html:markup,iconSize:[42,48],iconAnchor:[21,43],tooltipAnchor:[0,-20]});
 }
 function questPreview(r){
@@ -279,7 +279,7 @@ function setReward(n){
  paintPoint();
 }
 for(let n=0;n<=3;n++){
- const b=action(n?"♥".repeat(n):"Без награды",()=>setReward(n),$("reward-grid"));b.dataset.reward=n;
+ const b=action(n?"+"+"♥".repeat(n):"Без награды",()=>setReward(n),$("reward-grid"));b.dataset.reward=n;
  if(n)b.setAttribute("aria-label","Сердечки: "+n);
 }
 let pending=null,pendingSkin="";
