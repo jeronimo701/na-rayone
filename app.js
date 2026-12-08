@@ -32,6 +32,7 @@ const PRESETS=[
  ["shop","Продукты","Зайти за продуктами","Купи продукты по списку и возьми пакет, если нужен.","shop",2],
  ["dinner","Ужин","Забрать ужин","Забери заказ из кафе и привези его домой.","food",3],
  ["flowers","Цветы","Купить цветы","Выбери свежий букет по пути.","gift",2],
+ ["smoke","Пошли курить","Пошли курить","Встретимся у метки и выйдем на короткий перекур.","other",1],
  ["market","Яндекс Маркет","Зайти в Яндекс Маркет","Забери заказ в пункте выдачи Маркета.","pickup",2],
  ["pharmacy","Аптека","Зайти в аптеку","Забери заранее оформленный заказ.","shop",2],
  ["dessert","Десерт","Взять десерт","Возьми что-нибудь вкусное к чаю.","food",1],
@@ -204,8 +205,8 @@ function drawEdges(){
    b.onclick=()=>{
     const target=edgeNodes.get(k)?.target;
     if(!target)return;
-    if(target.draft){map.setView(target.point,Math.max(map.getZoom(),15));queueEdges()}
-    else activate(target);
+    if(target.draft){travelTo(target.point);queueEdges()}
+    else activate(target,false,true);
    };
    $("edge-missions").append(b);state={b,symbol,count,kind:null,target:r};edgeNodes.set(k,state);
   }
@@ -361,7 +362,21 @@ function drawMap(){if(!map)return;queueEdges();markers.clearLayers();
  if(selected&&!$("editor").open)showPreview(pin,r);
  pin.on("click",e=>{if($("editor").open)useMapPoint(e.latlng);else activate(r,true)});
  }}
-function activate(r,scroll=false){focus=r.id;if(map&&r.point)map.setView(r.point,Math.max(map.getZoom(),15));render();if(scroll){document.querySelector(".card.active")?.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+function travelTo(point){
+ const zoom=Math.max(map.getZoom(),15);
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches){map.setView(point,zoom,{animate:false});return}
+ const dist=map.latLngToContainerPoint(point).distanceTo(map.getSize().divideBy(2));
+ const duration=Math.min(1.5,Math.max(.85,.82+dist/2300));
+ map.stop().flyTo(point,zoom,{duration});
+}
+function activate(r,scroll=false,travel=false){
+ focus=r.id;
+ if(map&&r.point){
+  if(travel)travelTo(r.point);else map.setView(r.point,Math.max(map.getZoom(),15));
+ }
+ render();
+ if(scroll)document.querySelector(".card.active")?.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
 function action(t,fn,group){const b=make("button","",t);b.type="button";b.addEventListener("click",fn);if(group)group.append(b);return b}
 function render(){
  $("count").textContent=rows.length+" МИССИЙ · "+rows.filter(r=>done.has(r.id)).length+" ГОТОВО";
@@ -433,7 +448,7 @@ $("undo-preset").onclick=()=>{
 };
 PRESETS.forEach((p,i)=>{
  const [key,label,,,kind]=p;
- const b=action("",()=>selectPreset(p),$(i<6?"quick-quests":"extra-quests"));b.dataset.preset=key;b.setAttribute("aria-pressed","false");
+ const b=action("",()=>selectPreset(p),$(i<7?"quick-quests":"extra-quests"));b.dataset.preset=key;b.setAttribute("aria-pressed","false");
  const g=make("span","quick-icon");g.innerHTML=glyph(kind);b.append(g,make("span","",label));
 });
 function setReward(n){
