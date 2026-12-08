@@ -365,3 +365,20 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 :root[data-theme=vice] .mission-deadline{--timer-ink:#ffd092;--timer-line:#a96d4d;--timer-bg:#9f65392b}
 @keyframes deadline-breathe{from{box-shadow:0 0 0 0 #e14b6033}to{box-shadow:0 0 0 3px #e14b6018,0 0 9px #e14b6050}}
 @media(prefers-reduced-motion:reduce){.mission-deadline[data-phase="last-minute"]{animation:none}}
+
+/* Countdown stays by the title; the absolute cutoff belongs with the instructions. */
+.mission-list-head{display:flex;align-items:flex-start;gap:8px}
+.mission-list-head .card-open{flex:1;min-width:0}
+.mission-list-head .card-open>div{min-width:0}
+.mission-list-head>.mission-deadline,.quest-preview-head>.mission-deadline{
+ display:grid;flex:none;max-width:44%;margin:0 0 0 auto;text-align:right;gap:3px;padding:5px 7px
+}
+.quest-preview-head .quest-preview-badge{flex:none}
+.deadline-readout{font-size:12px;font-weight:700}
+.deadline-attention{font-size:10px;line-height:1.1}
+.deadline-due{display:block;width:fit-content;max-width:100%;color:#ffd092;font-size:12px;line-height:1.25}
+.card .deadline-due{margin-top:5px}
+:root[data-theme=zelda] .deadline-due{color:#694420;font-family:AtlasQuest,Georgia,serif;font-size:15px;font-weight:700}
+:root[data-theme=vice] .deadline-due{color:#ffd092}
+:root[data-theme=vi] .quest-preview .deadline-due{font-family:QuestCondensed,Arial,sans-serif;font-size:14px}
+@media(max-width:760px){.mission-list-head>.mission-deadline,.quest-preview-head>.mission-deadline{max-width:46%;padding:4px 6px}.deadline-readout{font-size:11px}}

@@ -63,40 +63,48 @@ function inputDate(t){
 const dateShort=new Intl.DateTimeFormat("ru",{day:"numeric",month:"short"});
 const clockShort=new Intl.DateTimeFormat("ru",{hour:"2-digit",minute:"2-digit"});
 let deadlineTick=0;
+function deadlineLabel(t,now){
+ const date=new Date(t),today=new Date(now);
+ return (date.toDateString()===today.toDateString()?"":dateShort.format(date)+", ")+clockShort.format(date);
+}
 function paintDeadline(e,now){
  const t=Number(e.dataset.deadline);
  const complete=e.dataset.complete==="yes";
  const seconds=Math.max(0,Math.ceil((t-now)/1000));
- const date=new Date(t), today=new Date(now);
- const label=(date.toDateString()===today.toDateString()?"":dateShort.format(date)+", ")+clockShort.format(date);
  const phase=complete?"done":t<=now?"expired":seconds<=60?"last-minute":"waiting";
+ e.dataset.phase=phase;
+ if(e.classList.contains("deadline-due")){
+  e.textContent=(phase==="expired"||phase==="done"?"Срок был до ":"Успей до ")+deadlineLabel(t,now);
+  return false;
+ }
  const parts=[padTime(Math.floor(seconds/60)%60),padTime(seconds%60)];
  if(seconds>=3600)parts.unshift(padTime(Math.floor(seconds/3600)%24));
  const left=(seconds>=86400?Math.floor(seconds/86400)+" д · ":"")+parts.join(":");
- e.dataset.phase=phase;
- const stamp=e.querySelector("time"), readout=e.querySelector(".deadline-readout");
- const heading=phase==="done"?"Миссия выполнена":phase==="expired"?"Время вышло":"Успей до "+label;
- const detail=phase==="last-minute"?"Время на исходе! · "+left:phase==="waiting"?"Осталось "+left:"";
- if(stamp.textContent!==heading)stamp.textContent=heading;
- if(readout.textContent!==detail)readout.textContent=detail;
- readout.hidden=!detail;
- return phase==="last-minute"||phase==="waiting";
+ const readout=e.querySelector(".deadline-readout"),attention=e.querySelector(".deadline-attention");
+ const active=phase==="last-minute"||phase==="waiting";
+ const text=active?"Осталось "+left:phase==="done"?"Миссия выполнена":"Время вышло";
+ if(readout.textContent!==text)readout.textContent=text;
+ attention.hidden=phase!=="last-minute";
+ return active;
 }
 function tickDeadlines(){
  clearTimeout(deadlineTick);deadlineTick=0;
  const now=Date.now();
  let active=false;
- document.querySelectorAll(".mission-deadline").forEach(e=>{if(paintDeadline(e,now))active=true});
+ document.querySelectorAll(".mission-deadline,.deadline-due").forEach(e=>{if(paintDeadline(e,now))active=true});
  if(active)deadlineTick=setTimeout(tickDeadlines,1000);
 }
-function deadlineBadge(r){
+function deadlineBadge(r,mode){
  const t=deadlineOf(r.deadline);
  if(!t)return null;
- const e=make("div","mission-deadline"),stamp=make("time","deadline-time"),readout=make("span","deadline-readout");
+ const isDue=mode==="due";
+ const e=make(isDue?"time":"span",isDue?"deadline-due":"mission-deadline");
  e.dataset.deadline=String(t);e.dataset.complete=done.has(r.id)?"yes":"no";
- stamp.dateTime=new Date(t).toISOString();
- readout.setAttribute("role","timer");
- e.append(stamp,readout);
+ if(isDue)e.dateTime=new Date(t).toISOString();
+ else{
+  const readout=make("span","deadline-readout"),attention=make("span","deadline-attention","Время на исходе!");
+  readout.setAttribute("role","timer");e.append(readout,attention);
+ }
  if(paintDeadline(e,Date.now())&&!deadlineTick)deadlineTick=setTimeout(tickDeadlines,1000);
  return e;
 }
@@ -381,7 +389,7 @@ function questPreview(r){
  const copy=make("div","quest-preview-copy");
  copy.append(make("strong","",r.title||"Название миссии"));
  if(r.sender)copy.append(make("small","quest-from","От: "+r.sender));
- head.append(badge,copy);box.append(head);
+ head.append(badge,copy);const clock=deadlineBadge(r,"clock");if(clock)head.append(clock);box.append(head);
  if(rewardOf(r.reward)||r.recipient||r.sender){
   const meta=make("div","quest-meta");
   if(rewardOf(r.reward))meta.append(hearts(r.reward));
@@ -390,7 +398,7 @@ function questPreview(r){
   box.append(meta);
  }
  if(r.note)box.append(make("div","quest-text",r.note));
- const timer=deadlineBadge(r);if(timer)box.append(timer);
+ const due=deadlineBadge(r,"due");if(due)box.append(due);
  if(r.recipient)box.append(make("small","quest-to-footer","Для: "+r.recipient));
  if(r.place)box.append(make("small","quest-place",r.place));
  return box;
@@ -449,10 +457,10 @@ function render(){
  const [label,sign,color]=C[r.kind],card=make("article","card"+(focus===r.id?" active":"")+(done.has(r.id)?" done":""));card.style.setProperty("--tag",color);
  const open=action("",e=>{activate(r);if(!e.detail)document.querySelector(".card.active .card-open")?.focus({preventScroll:true})});
  open.className="card-open";open.setAttribute("aria-label","Показать миссию: "+r.title);const b=make("span","badge");b.innerHTML=glyph(r.kind);b.setAttribute("aria-hidden","true");
- const name=make("div");name.append(make("span","type",label),make("h3","",r.title));open.append(b,name);card.append(open);
+ const name=make("div");name.append(make("span","type",label),make("h3","",r.title));open.append(b,name);const header=make("div","mission-list-head"),clock=deadlineBadge(r,"clock");header.append(open);if(clock)header.append(clock);card.append(header);
  if(rewardOf(r.reward))card.append(hearts(r.reward));
  if(r.note)card.append(make("p","",r.note));
- const timer=deadlineBadge(r);if(timer)card.append(timer);if(r.place||r.point)card.append(make("div","place",r.place||(r.point.join(", "))));
+ const due=deadlineBadge(r,"due");if(due)card.append(due);if(r.place||r.point)card.append(make("div","place",r.place||(r.point.join(", "))));
  const ops=make("div","card-ops");card.append(ops);
  action(done.has(r.id)?"Вернуть в список":"Готово",()=>{if(done.has(r.id))done.delete(r.id);else done.add(r.id);if(!write(KEY+":"+ns+":done",[...done]))ping("Отметка не сохранилась");render()},ops);
  action("Фото",()=>{photoId=r.id;$("photo").click()},ops);
