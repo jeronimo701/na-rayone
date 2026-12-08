@@ -3,7 +3,28 @@ const $=id=>document.getElementById(id), make=(tag,cls,txt)=>{const e=document.c
 const C={coffee:["Кофе","☕","#ff91c2"],shop:["Покупки","◇","#ffcc88"],pickup:["Забрать / отвезти","↗","#98e7d4"],other:["Другое","✦","#c7bbff"],gift:["Подарок","◇","#ff9abd"],food:["Еда","⊙","#ffc479"],home:["Дом","⌂","#b8c8fa"],date:["Свидание","♡","#ff98ad"]};
 const ICON={coffee:'<path d="M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm12 1h2a3 3 0 0 1 0 6h-2M3 21h15M8 3v2m4-2v2"/>',shop:'<path d="M5 8h14l2 13H3zM9 9V6a3 3 0 0 1 6 0v3"/>',pickup:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10m-5-16 9 4"/>',other:'<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/>'};
 Object.assign(ICON,{gift:'<path d="M3 9h18v4H3zm2 4h14v8H5zm7-4v12m0-12C3 9 6 1 10 5l2 4c9 0 6-8 2-4z"/>',food:'<path d="M5 3v7m3-7v7m3-7v7M5 7h6M8 10v11m10 0V3c-3 2-4 5-4 8h4"/>',home:'<path d="m3 11 9-8 9 8M5 10v11h14V10m-9 11v-7h4v7"/>',date:'<path d="M12 20c-3-2-8-6-8-10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 4-5 8-8 10Z"/>'});
-const glyph=k=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+ICON[k]+'</svg>';
+const RELIC={
+ coffee:'M3 8h14v3h4v6h-5v3H6v-3H3V8zm14 5v2h2v-2zM7 2h2v4H7zm5 1h2v3h-2z',
+ shop:'M12 2 22 9l-4 12H6L2 9zm0 5-4 4 4 4 4-4z',
+ pickup:'m12 2 8 5v10l-8 5-8-5V7zm0 3L8 8l4 2 4-2zm-5 6v5l3 2v-5zm10 0-3 2v5l3-2z',
+ other:'M12 1 15 8 22 12 15 16 12 23 9 16 2 12 9 8zm0 7-2 4 2 4 2-4z',
+ gift:'M12 7 7 2 3 4l2 5H2v4h3v8h14v-8h3V9h-3l2-5-4-2zm-2 6v6h4v-6z',
+ food:'M11 2h2v8h3V4h2v8h-4v9h-4v-9H6V4h2v6h3z',
+ home:'M12 2 2 10l2 3 2-1v9h12v-9l2 1 2-3zm-2 11h4v7h-4z',
+ date:'M3 4h5v2h2v2h4V6h2V4h5v2h2v7h-2v2h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3v-2H1V6h2z'
+};
+const NEON={
+ coffee:'M2 10h4l2-3 3 7 3-4h8M4 14l1 4h12l2-4M9 3l-1 2m7-2-1 2',
+ shop:'M4 6h16v14H4zm4 0V4h8v2M4 11h16m-10 3h4',
+ pickup:'M3 15V9h12v7H3m12-5h4l2 3v2h-6M6 16v3h3v-3m8 0v3h3v-3',
+ other:'M13 2 4 13h7l-1 9 10-12h-7z',
+ gift:'M4 9h16v11H4zm8 0v11M2 9V7h20v2M12 7c-4 0-7-1-6-3 2-3 6 2 6 3zm0 0c4 0 7-1 6-3-2-3-6 2-6 3z',
+ food:'M3 19h18M5 16a7 7 0 0 1 14 0zM12 6V4',
+ home:'m3 12 3-6h12l3 6M4 12v8h16v-8M9 20v-5h6v5M4 12h16',
+ date:'M12 21 3 12a5 5 0 0 1 9-4 5 5 0 0 1 9 4zM6 12h3l2-2 2 4 2-2h3'
+};
+const glyph=k=>'<svg class="themed-glyph" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g class="shape-vi">'+ICON[k]+'</g><path class="shape-zelda" d="'+RELIC[k]+'" fill="currentColor" fill-rule="evenodd" stroke="none"/><path class="shape-vice" d="'+NEON[k]+'"/></svg>';
+const heartGlyph='<svg class="heart-art" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path class="shape-vi" fill="currentColor" d="M12 21 3 12a5.4 5.4 0 0 1 9-5.7 5.4 5.4 0 0 1 9 5.7z"/><path class="shape-zelda" fill="currentColor" d="'+RELIC.date+'"/><path class="shape-vice" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 21 3 12a5 5 0 0 1 9-4 5 5 0 0 1 9 4z"/></svg>';
 const PRESETS=[
  ["ozon","Ozon","Зайти в Ozon","Забери заказ в пункте выдачи Ozon.","pickup",2],
  ["wb","Wildberries","Зайти в Wildberries","Забери заказ в пункте выдачи Wildberries.","pickup",2],
@@ -21,7 +42,10 @@ const PRESETS=[
  ["gift","Подарок","Забрать подарок","Забери подготовленный подарок и не раскрывай сюрприз.","gift",3]
 ];
 const rewardOf=n=>Number.isInteger(n)&&n>=1&&n<=3?n:0;
-function hearts(n){const e=make("span","reward-hearts","+"+"♥".repeat(n));e.setAttribute("aria-label","Сердечки: "+n);return e}
+function hearts(n){
+ const e=make("span","reward-hearts");e.setAttribute("aria-label","Сердечки: "+n);
+ e.innerHTML='<span class="heart-plus" aria-hidden="true">+</span>'+heartGlyph.repeat(n);return e;
+}
 const THEMES={zelda:["Зельда","АТЛАС РАЙОНА"],vice:["Vice City","НОЧНОЙ РАЙОН"],vi:["GTA VI","КАРТА РАЙОНА"]};
 const CENTER=[55.695017,37.662776], homeZoom=()=>matchMedia("(max-width: 760px)").matches?14:15, LIMIT=8, MAXCODE=6500, KEY="district-missions-v1";
 const field=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
@@ -96,8 +120,7 @@ function setTheme(t,remember){
  if(remember&&map)styleMap(t);
  if(remember)write(KEY+":theme",t);
 }
-const firstTheme=!Object.hasOwn(THEMES,theme);
-setTheme(firstTheme?"vi":theme,false);
+setTheme(Object.hasOwn(THEMES,theme)?theme:"vi",false);
 $("theme-button").onclick=()=>$("theme-picker").showModal();
 document.querySelectorAll("[data-style]").forEach(b=>b.onclick=()=>{
  setTheme(b.dataset.style,true);
@@ -278,7 +301,7 @@ if(map){
 function fit(){if(!map)return;const points=rows.filter(x=>x.point).map(x=>x.point);if(points.length===1)map.setView(points[0],15);else if(points.length)map.fitBounds(points,{padding:[48,48],maxZoom:16});else map.setView(CENTER,homeZoom())}
 function pinIcon(r,cls){
  const reward=rewardOf(r.reward);
- const markup='<span class="map-medallion"><svg class="mission-orbit" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="27" pathLength="100"/></svg><span class="pin '+cls+'" style="--pin:'+C[r.kind][2]+'">'+glyph(r.kind)+'</span>'+(reward?'<b class="pin-heart" aria-hidden="true">♥</b>':'')+'</span>';
+ const markup='<span class="map-medallion"><svg class="mission-orbit" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="27" pathLength="100"/></svg><span class="pin '+cls+'" style="--pin:'+C[r.kind][2]+'">'+glyph(r.kind)+'</span>'+(reward?'<b class="pin-heart" aria-hidden="true">'+heartGlyph+'</b>':'')+'</span>';
  return L.divIcon({className:"mission-pin"+(cls==="drafting"?" pending-pin":""),html:markup,iconSize:[42,48],iconAnchor:[21,43],tooltipAnchor:[0,-20]});
 }
 function avatarContents(el,r){
@@ -419,13 +442,13 @@ function setReward(n){
  paintPoint();
 }
 for(let n=0;n<=3;n++){
- const b=action(n?"+"+"♥".repeat(n):"Без награды",()=>{discardPresetUndo();setReward(n)},$("reward-grid"));b.dataset.reward=n;
- if(n)b.setAttribute("aria-label","Сердечки: "+n);
+ const b=action(n?"":"Без награды",()=>{discardPresetUndo();setReward(n)},$("reward-grid"));b.dataset.reward=n;
+ if(n){b.setAttribute("aria-label","Сердечки: "+n);b.append(hearts(n))}
 }
 let pending=null,pendingSkin="";
 function openEditor(r){const m=$("mission-form").elements;r=r||{title:"",kind:"other",note:"",place:"",point:null};
  discardPresetUndo();$("more-quests").open=false;editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;
- const profile=read(KEY+":last-profile",{});m.sender.value=r.sender??(!r.id?field(profile.sender,30):"");m.recipient.value=r.recipient??(!r.id?field(profile.recipient,30):"");
+ const profile=read(KEY+":last-profile",{sender:"Люсия",recipient:"Данте"});m.sender.value=r.sender??(!r.id?field(profile.sender,30):"");m.recipient.value=r.recipient??(!r.id?field(profile.recipient,30):"");
  $("quest-profile").open=false;syncAvatar();
  m.reward.value=String(rewardOf(r.reward));m.kind.value=r.kind;
  $("edit-title").textContent=editId?"Правка миссии":"Новая миссия";
@@ -554,5 +577,5 @@ $("copy").onclick=async()=>{
 if(isShared){$("mode").textContent="ПОЛУЧЕННЫЕ ПОРУЧЕНИЯ";$("title").textContent=invalid?"Нет миссий":"Твои миссии";$("lede").textContent="Это копия из ссылки. Отметки и фотографии остаются у тебя.";["add","share","sample"].forEach(k=>$(k).hidden=true);$("home").hidden=false}
 window.addEventListener("hashchange",()=>location.reload());
 stopPicking();render();fit();
-if(firstTheme)$("theme-picker").showModal();
+
 })();

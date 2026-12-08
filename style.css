@@ -203,3 +203,34 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 .avatar-field{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
 .avatar-field button{font-size:11px;padding:5px 7px}.quest-profile small{color:var(--muted);font-size:10px}
 @media(max-width:760px){.world .quest-preview{width:min(310px,calc(100vw - 28px));padding:10px 12px;gap:6px}.quest-preview strong{font-size:15px}.quest-preview .quest-text{font-size:13px}.quest-preview-badge{height:33px;width:33px}}
+
+/* Independent icon families; changing theme updates even an open map preview. */
+.shape-zelda,.shape-vice{display:none}
+:root:is([data-theme=zelda],[data-theme=vice]) .shape-vi{display:none}
+:root[data-theme=zelda] .shape-zelda,:root[data-theme=vice] .shape-vice{display:inline}
+.reward-hearts{display:inline-flex;align-items:center;gap:2px;line-height:1}
+.heart-plus{font-size:12px;letter-spacing:0;margin-right:1px}
+.heart-art{display:inline-block;width:14px;height:14px;flex:none;vertical-align:middle}
+.pin-heart{display:grid;place-items:center;filter:drop-shadow(0 1px 1px #201731);right:-1px;top:-5px}
+.pin-heart .heart-art{width:17px;height:17px}
+:root[data-theme=zelda] .reward-hearts,:root[data-theme=zelda] .pin-heart{color:#b44c3c}
+:root[data-theme=vice] .pin-heart,:root[data-theme=vice] .reward-hearts{color:#ff78cc;filter:drop-shadow(0 0 3px #c848a682)}
+:root[data-theme=zelda] .quest-preview strong,:root[data-theme=zelda] h3,:root[data-theme=zelda] .map-hud b{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+:root[data-theme=zelda] .quest-preview{background:linear-gradient(155deg,#fff1cf,#e8d5a9);color:#382714;border-color:#b39555;box-shadow:0 6px 15px #352b1f51}
+:root[data-theme=zelda] .quest-preview :is(.quest-meta,.quest-text,.quest-from,.quest-place){color:#56432b}
+:root[data-theme=zelda] .quest-preview-badge{background:#a36d32;color:#fff4d6}
+:root[data-theme=vice] :is(h1,h2,h3,.brand>div,.quest-preview strong,.map-hud b){font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;font-weight:800;font-style:italic;letter-spacing:.02em}
+:root[data-theme=vice] .quest-preview{background:linear-gradient(150deg,#3b1d4df5,#251538f9);border-color:#bd4b94;box-shadow:0 0 15px #d646a64d,0 7px 18px #15132f78}
+:root[data-theme=vice] .quest-preview-badge{background:#672050;color:#ffcff1}
+:root[data-theme=vi] .quest-preview strong{font-family:Russo,system-ui,sans-serif;font-weight:400;letter-spacing:.013em}
+:root[data-theme=zelda] .map-medallion:has(.focused,.drafting)::before,
+:root[data-theme=vice] .map-medallion:has(.focused,.drafting)::before{display:none}
+:root[data-theme=zelda] .map-medallion .pin{border:2px solid #f8e1a3;color:#fff4d1;outline:none;background:linear-gradient(135deg,#975d26 33%,#d59646 46%,#b47633 53%,#93541f 68%) center/230% 230%}
+:root[data-theme=zelda] .map-medallion .pin:is(.focused,.drafting){border-color:#ffe2a0;animation:relic-sheen 3.1s ease-in-out infinite}
+:root[data-theme=vice] .map-medallion .pin{outline:none;border-radius:9px}
+:root[data-theme=vice] .map-medallion .pin:is(.focused,.drafting){animation:neon-bob 1.8s ease-in-out infinite alternate}
+@keyframes relic-sheen{0%,28%{background-position:90% 90%}63%,100%{background-position:20% 20%}}
+@keyframes neon-bob{from{transform:translateY(0);box-shadow:0 0 5px #ff80ca,inset 0 0 4px #ff80ca66}to{transform:translateY(-3px);box-shadow:0 0 13px #ff80cacc,inset 0 0 9px #ff80ca77}}
+@media(prefers-reduced-motion:reduce){
+ :root:is([data-theme=zelda],[data-theme=vice]) .map-medallion .pin:is(.focused,.drafting){animation:none}
+}
