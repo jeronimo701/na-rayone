@@ -601,7 +601,13 @@ $("copy").onclick=async()=>{
  const u=$("share-url");u.focus();u.select();
  try{await navigator.clipboard.writeText(u.value);$("share-note").textContent="Ссылка скопирована. Фото и отметки не передаются."}catch{$("share-note").textContent="Ссылка выделена. Нажми Ctrl+C, чтобы её скопировать."}
 };
-if(isShared){$("mode").textContent="ПОЛУЧЕННЫЕ ПОРУЧЕНИЯ";$("title").textContent=invalid?"Нет миссий":"Твои миссии";$("lede").textContent="Это копия из ссылки. Отметки и фотографии остаются у тебя.";["add","share","sample"].forEach(k=>$(k).hidden=true);$("home").hidden=false}
+if(isShared){
+ document.body.classList.add("shared-board");
+ $("title").textContent=invalid?"Нет миссий":"Полученные поручения";
+ ["mode","lede","add","share","sample"].forEach(k=>$(k).hidden=true);
+ document.querySelector(".board .local").hidden=true;
+ $("home").hidden=false;
+}
 window.addEventListener("hashchange",()=>location.reload());
 stopPicking();render();fit();
 
