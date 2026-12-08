@@ -259,3 +259,56 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
  :root[data-theme=vi] .quest-preview :is(.quest-gratitude,.quest-text){font-size:15px}
  :root[data-theme=vi] .quest-preview .quest-preview-badge{width:33px;height:33px;font-size:21px}
 }
+
+@font-face{font-family:AtlasQuest;src:url("./CormorantGaramond-Variable.ttf") format("truetype");font-style:normal;font-weight:300 700;font-display:swap}
+@font-face{font-family:ViceSign;src:url("./Lobster-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+:root:is([data-theme=zelda],[data-theme=vice]) .quest-preview :is(.quest-from,.quest-to){display:none}
+:root:is([data-theme=zelda],[data-theme=vice]) .quest-preview .quest-gratitude{display:inline}
+:root:is([data-theme=zelda],[data-theme=vice]) .quest-preview .quest-to-footer{display:block}
+:root:is([data-theme=zelda],[data-theme=vice]) .quest-meta:not(:has(.quest-gratitude,.reward-hearts)){display:none}
+
+/* Zelda: ink, warm parchment, small gilded details. */
+:root[data-theme=zelda] :is(h1,h2,h3,.brand>div,.map-hud b){
+ font-family:AtlasQuest,Georgia,serif;font-weight:700
+}
+:root[data-theme=zelda] .world .quest-preview{
+ font-family:AtlasQuest,Georgia,serif;color:#41301f;gap:8px;
+ border:1px solid #937443;border-radius:5px;box-shadow:inset 0 0 0 3px #faf0d3,inset 0 0 0 4px #b79860,0 8px 22px #45332266;
+ background:linear-gradient(145deg,#fff5d6 0%,#f4e5bf 57%,#ebd5a4 100%)
+}
+:root[data-theme=zelda] .quest-preview-head{gap:13px;border-bottom:1px solid #b79b687d;padding-bottom:8px}
+:root[data-theme=zelda] .quest-preview strong{font:700 28px/1.05 AtlasQuest,Georgia,serif;color:#4a311c;letter-spacing:0}
+:root[data-theme=zelda] .quest-preview .quest-preview-badge{
+ color:#fcf0c9;background:linear-gradient(145deg,#906639,#71491f);font:700 23px/1 AtlasQuest,Georgia,serif;
+ clip-path:polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%);border:2px solid #c6a053;border-radius:0
+}
+:root[data-theme=zelda] .quest-preview :is(.quest-gratitude,.quest-text){font:650 18px/1.2 AtlasQuest,Georgia,serif;color:#43301c}
+:root[data-theme=zelda] .quest-preview .quest-meta{gap:7px}
+:root[data-theme=zelda] .quest-preview :is(.quest-to-footer,.quest-place){font:700 14px/1.1 AtlasQuest,Georgia,serif;color:#60472d}
+:root[data-theme=zelda] .quest-preview .reward-hearts{color:#9f3f30}
+
+/* Vice City: a hand-lettered sign over a purple, neon-lit card. */
+:root[data-theme=vice] :is(h1,h2,h3,.brand>div,.map-hud b){
+ font-family:ViceSign,"Trebuchet MS",sans-serif;font-weight:400;font-style:normal;letter-spacing:0
+}
+:root[data-theme=vice] .world .quest-preview{
+ font-family:QuestCondensed,"Trebuchet MS",sans-serif;gap:9px;border:1px solid #de65b5;border-radius:13px;
+ background:linear-gradient(128deg,#382051f8,#211635fa 72%,#23193cf7);
+ box-shadow:0 7px 20px #170f2c8c,0 0 14px #ee65b34f
+}
+:root[data-theme=vice] .quest-preview-head{gap:12px;border-bottom:1px solid #7b6baa99;padding-bottom:8px}
+:root[data-theme=vice] .quest-preview strong{
+ font:400 26px/1.1 ViceSign,"Trebuchet MS",sans-serif;color:#ffe1f2;letter-spacing:0;text-shadow:0 0 10px #fb70be79
+}
+:root[data-theme=vice] .quest-preview .quest-preview-badge{
+ font:400 22px/1 ViceSign,"Trebuchet MS",sans-serif;color:#ffedfa;background:linear-gradient(145deg,#85497b,#4b2964);
+ border:1px solid #f693ce;box-shadow:0 0 8px #e759ad6b;border-radius:10px
+}
+:root[data-theme=vice] .quest-preview :is(.quest-gratitude,.quest-text){font:400 16px/1.32 QuestCondensed,"Trebuchet MS",sans-serif;color:#f5eafa}
+:root[data-theme=vice] .quest-preview .quest-gratitude{color:#a0f0ed}
+:root[data-theme=vice] .quest-preview :is(.quest-to-footer,.quest-place){font-size:12px;color:#cfbfdc}
+@media(max-width:760px){
+ :root:is([data-theme=zelda],[data-theme=vice]) .quest-preview strong{font-size:22px}
+ :root[data-theme=zelda] .quest-preview :is(.quest-gratitude,.quest-text){font-size:16px}
+ :root[data-theme=vice] .quest-preview :is(.quest-gratitude,.quest-text){font-size:14px}
+}
