@@ -531,9 +531,102 @@ for(let n=0;n<=3;n++){
  const b=action(n?"":"Без награды",()=>{discardPresetUndo();setReward(n)},$("reward-grid"));b.dataset.reward=n;
  if(n){b.setAttribute("aria-label","Сердечки: "+n);b.append(hearts(n))}
 }
+const deadlinePicker=$("deadline-picker"), dueClock=$("due-clock");
+const dueThemes={vi:"СРОК МИССИИ",vice:"ДЕДЛАЙН • VICE CITY",zelda:"ЖУРНАЛ ПОРУЧЕНИЙ"};
+const dueDayFmt=new Intl.DateTimeFormat("ru",{day:"numeric",month:"long",year:"numeric"});
+const dueMonthFmt=new Intl.DateTimeFormat("ru",{month:"long",year:"numeric"});
+let dueDay,dueMonth;
+function updateDeadlineSummary(){
+ const time=deadlineValue($("mission-form").elements.deadline.value);
+ $("deadline-summary").textContent=time?dueDayFmt.format(time)+" · "+clockShort.format(time):"Выбрать дату и время";
+}
+function dueDateOnly(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12)}
+function dueRender(){
+ $("deadline-theme").textContent=dueThemes[document.documentElement.dataset.theme]||dueThemes.vi;
+ $("due-month").textContent=dueMonthFmt.format(dueMonth).replace(/\s*г\.$/,"");
+ $("due-prev").disabled=dueMonth.getFullYear()===2000&&dueMonth.getMonth()===0;
+ $("due-next").disabled=dueMonth.getFullYear()===2099&&dueMonth.getMonth()===11;
+ const grid=$("due-days"), y=dueMonth.getFullYear(),m=dueMonth.getMonth(),today=dueDateOnly(new Date());
+ grid.replaceChildren();
+ const offset=(new Date(y,m,1).getDay()+6)%7, last=new Date(y,m+1,0).getDate();
+ for(let i=0;i<offset;i++)grid.append(make("span","day-empty"));
+ for(let d=1;d<=last;d++){
+  const date=new Date(y,m,d,12),b=make("button","due-day",String(d));
+  b.type="button";b.dataset.day=d;b.tabIndex=(dueDay.getFullYear()===y&&dueDay.getMonth()===m?dueDay.getDate()===d:d===1)?0:-1;b.setAttribute("aria-label",dueDayFmt.format(date));b.setAttribute("aria-pressed",String(+dueDay===+date));
+  if(+today===+date)b.setAttribute("aria-current","date");
+  grid.append(b);
+ }
+ $("due-preview").textContent=dueDayFmt.format(dueDay).replace(/\s*г\.$/,"");
+}
+function dueDraft(date){
+ dueDay=dueDateOnly(date);dueMonth=new Date(date.getFullYear(),date.getMonth(),1,12);
+ dueClock.value=padTime(date.getHours())+":"+padTime(date.getMinutes());
+ $("due-error").hidden=true;dueClock.removeAttribute("aria-invalid");dueRender();
+}
+$("deadline-open").onclick=()=>{
+ const t=deadlineValue($("mission-form").elements.deadline.value),soon=new Date();
+ soon.setMinutes(soon.getMinutes()+60,0,0);
+ const todayEvening=new Date();todayEvening.setHours(20,0,0,0);
+ deadlinePicker.querySelector('[data-due-quick="today"]').hidden=+todayEvening<=Date.now();
+ dueDraft(t?new Date(t):soon);
+ deadlinePicker.showModal();
+};
+for(const [id,delta] of [["due-prev",-1],["due-next",1]])$(id).onclick=()=>{
+ dueMonth=new Date(dueMonth.getFullYear(),dueMonth.getMonth()+delta,1,12);dueRender();
+ if($(id).disabled)$(delta===1?"due-prev":"due-next").focus();
+};
+$("due-days").onclick=e=>{
+ const b=e.target.closest("button[data-day]");if(!b)return;
+ dueDay=new Date(dueMonth.getFullYear(),dueMonth.getMonth(),Number(b.dataset.day),12);
+ dueRender();$("due-days").querySelector('[aria-pressed="true"]')?.focus();
+};
+$("due-days").addEventListener("keydown",e=>{
+ const button=e.target.closest("button[data-day]");
+ const move={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+ if(!button||!move)return;
+ e.preventDefault();
+ const y=dueMonth.getFullYear(),m=dueMonth.getMonth(),next=new Date(y,m,Number(button.dataset.day)+move,12);
+ if(next.getFullYear()<2000||next.getFullYear()>2099)return;
+ if(next.getMonth()!==m){dueMonth=new Date(next.getFullYear(),next.getMonth(),1,12);dueRender()}
+ const target=$("due-days").querySelector('[data-day="'+next.getDate()+'"]');
+ $("due-days").querySelector('[tabindex="0"]')?.setAttribute("tabindex","-1");
+ target.tabIndex=0;target.focus();
+});
+for(const b of deadlinePicker.querySelectorAll("[data-due-quick]"))b.onclick=()=>{
+ const date=new Date(),value=b.dataset.dueQuick;
+ if(value==="60")date.setMinutes(date.getMinutes()+60,0,0);
+ else {
+  if(value==="tomorrow")date.setDate(date.getDate()+1);
+  date.setHours(20,0,0,0);
+  if(value==="today"&&+date<=Date.now())return;
+ }
+ dueDraft(date);
+};
+function setMissionDeadline(value){
+ const input=$("mission-form").elements.deadline;
+ input.value=value;updateDeadlineSummary();input.dispatchEvent(new Event("input",{bubbles:true}));
+ deadlinePicker.close();
+}
+$("due-clear").onclick=()=>setMissionDeadline("");
+$("due-apply").onclick=()=>{
+ const match=/^(\d{1,2}):?(\d{2})$/.exec(dueClock.value.trim());
+ const h=match?Number(match[1]):-1, m=match?Number(match[2]):-1;
+ const date=new Date(dueDay);date.setHours(h,m,0,0);
+ if(!match||h>23||m>59||date.getHours()!==h||date.getMinutes()!==m||!deadlineOf(+date)){
+  $("due-error").textContent="Укажи существующее местное время в формате ЧЧ:ММ, например 18:30.";
+  $("due-error").hidden=false;dueClock.setAttribute("aria-invalid","true");dueClock.focus();return;
+ }
+ setMissionDeadline(inputDate(+date));
+};
+dueClock.addEventListener("input",()=>{
+ const digits=dueClock.value.replace(/\D/g,"").slice(0,4);
+ if(digits.length===4)dueClock.value=digits.slice(0,2)+":"+digits.slice(2); 
+ $("due-error").hidden=true;dueClock.removeAttribute("aria-invalid");
+});
+dueClock.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("due-apply").click()}});
 let pending=null,pendingSkin="";
 function openEditor(r){const m=$("mission-form").elements;r=r||{title:"",kind:"other",note:"",place:"",point:null};
- discardPresetUndo();$("more-quests").open=false;editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;m.deadline.value=inputDate(r.deadline);
+ discardPresetUndo();$("more-quests").open=false;editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;m.deadline.value=inputDate(r.deadline);updateDeadlineSummary();
  const profile=read(KEY+":last-profile",{sender:"Люсия",recipient:"Данте"});m.sender.value=r.sender??(!r.id?field(profile.sender,30):"");m.recipient.value=r.recipient??(!r.id?field(profile.recipient,30):"");
  $("quest-profile").open=false;syncAvatar();
  m.reward.value=String(rewardOf(r.reward));m.kind.value=r.kind;
@@ -597,8 +690,8 @@ function useMapPoint(latlng){
  if($("editor").open){point=selected;stopPicking()}
  else openEditor({point:selected,title:"",kind:"other",note:"",place:""});
 }
-$("editor").addEventListener("close",()=>{document.body.classList.remove("editing-quest");point=null;stopPicking();drawMap()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("editor").open&&!$("theme-picker").open&&!$("sharing").open&&!$("deletion").open){e.preventDefault();$("editor").close()}});
+$("editor").addEventListener("close",()=>{if(deadlinePicker.open)deadlinePicker.close();document.body.classList.remove("editing-quest");point=null;stopPicking();drawMap()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!deadlinePicker.open&&$("editor").open&&!$("theme-picker").open&&!$("sharing").open&&!$("deletion").open){e.preventDefault();$("editor").close()}});
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.close).close()));
 $("mission-form").onsubmit=e=>{
  e.preventDefault();const m=e.currentTarget.elements,r=clean({id:editId||uid(),title:m.title.value,kind:m.kind.value,note:m.note.value,place:m.place.value,reward:Number(m.reward.value),sender:m.sender.value,recipient:m.recipient.value,deadline:deadlineValue(m.deadline.value),point});

@@ -382,3 +382,68 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 :root[data-theme=vice] .deadline-due{color:#ffd092}
 :root[data-theme=vi] .quest-preview .deadline-due{font-family:QuestCondensed,Arial,sans-serif;font-size:14px}
 @media(max-width:760px){.mission-list-head>.mission-deadline,.quest-preview-head>.mission-deadline{max-width:46%;padding:4px 6px}.deadline-readout{font-size:11px}}
+
+/* A themed deadline editor, without the browser's native calendar. */
+.deadline-field{margin-top:12px;display:grid;gap:6px;font-size:.86rem}
+#deadline-open{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;text-align:left;width:100%;min-height:44px}
+#deadline-open>span:first-child{color:var(--mint);font-size:18px}
+#deadline-picker{
+ --dp-accent:#ffc2da;--dp-fill:#ffaccc;--dp-text:#32152c;--dp-panel:#241d30;
+ --dp-line:#62445f;--dp-strong:#fff3fa;
+ width:min(416px,calc(100% - 22px));max-height:calc(100dvh - 22px);
+ padding:clamp(12px,4vw,24px);isolation:isolate;
+}
+#deadline-picker .eyebrow{display:block;padding-right:32px;color:var(--dp-accent)}
+#deadline-picker h2{font-family:QuestCondensed,Arial,sans-serif;font-size:2rem;letter-spacing:-.015em;margin:8px 0 14px}
+.deadline-quick,.deadline-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.deadline-quick button{padding:.42rem .52rem;font-size:.74rem;border-color:var(--dp-line);min-height:35px}
+.deadline-quick button[hidden]{display:none}
+.deadline-calendar{margin-top:12px;padding:8px;border:1px solid var(--dp-line);border-radius:12px;background:var(--dp-panel)}
+.deadline-month{display:grid;grid-template-columns:38px 1fr 38px;align-items:center;gap:4px;text-align:center}
+.deadline-month strong{text-transform:capitalize;font-size:1rem;color:var(--dp-accent)}
+.deadline-month button{min-height:34px;padding:0;font-size:22px;line-height:1;border-color:var(--dp-line)}
+#due-days,.deadline-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.deadline-week{margin:9px 0 4px;font-size:.72rem;color:var(--muted)}
+#due-days .due-day{padding:0;min-height:36px;color:var(--dp-strong);background:transparent;border:1px solid transparent;border-radius:8px;font-variant-numeric:tabular-nums}
+#due-days .due-day:hover{border-color:var(--dp-line);background:var(--control)}
+#due-days .due-day[aria-current=date]{border-color:var(--dp-accent)}
+#due-days .due-day[aria-pressed=true],#deadline-picker .accent{background:var(--dp-fill);color:var(--dp-text);border-color:var(--dp-accent);font-weight:800}
+#deadline-picker :is(button,input):focus-visible{outline:2px solid var(--dp-accent);outline-offset:2px}
+.deadline-clock-row{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#deadline-picker .deadline-clock-row label{margin:0}
+#due-clock{margin:0;width:79px;padding:7px 6px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
+#due-preview{color:var(--muted);font-size:.77rem}
+#due-error{color:var(--dp-accent);font-size:.8rem;margin-top:6px}
+.deadline-actions{margin-top:14px;justify-content:flex-end}
+.deadline-actions button{padding:.55rem .7rem;min-height:40px}
+#due-clear{margin-right:auto}
+:root[data-theme=vi] #deadline-picker{border-top:3px solid #f49dc5;background:linear-gradient(145deg,#342036,#1b1929 78%)}
+:root[data-theme=vice] #deadline-picker{
+ --dp-accent:#98f8f2;--dp-fill:#a6f4ef;--dp-text:#17243e;--dp-panel:#211631;
+ --dp-line:#694c85;--dp-strong:#fff3ff;
+ border-color:#c78fee;box-shadow:0 0 26px #ce74eb46,0 22px 70px #170c24;
+}
+:root[data-theme=vice] #deadline-picker h2{font:400 2.15rem ViceSign,serif;color:#ffabdc}
+:root[data-theme=vice] #due-days .due-day{border-radius:16px}
+:root[data-theme=zelda] #deadline-picker{
+ --dp-accent:#66431d;--dp-fill:#e8c97e;--dp-text:#412710;--dp-panel:#f4e5bb;
+ --dp-line:#b68c4d;--dp-strong:#513519;
+}
+:root[data-theme=zelda] #deadline-picker h2{font:700 2.2rem AtlasQuest,Georgia,serif;color:#57330e}
+:root[data-theme=zelda] .deadline-calendar{border-style:double;border-width:3px;border-radius:5px}
+:root[data-theme=zelda] #due-days .due-day{border-radius:3px}
+:root[data-theme=zelda] #deadline-open>span:first-child{color:#79502b}
+@media(max-width:400px){
+ .deadline-quick,.deadline-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+ .deadline-quick button{padding:4px;line-height:1.1}
+ .deadline-actions button{margin:0!important;padding:6px 4px;font-size:.78rem}
+ .deadline-calendar{padding:6px}
+ .deadline-clock-row{column-gap:6px;row-gap:4px}
+ #due-preview{font-size:.68rem}
+}
+@media(max-height:630px){
+ #deadline-picker h2{margin:5px 0 9px}
+ .deadline-calendar,.deadline-clock-row,.deadline-actions{margin-top:8px}
+ #due-days .due-day{min-height:32px}
+ .deadline-week{margin-top:5px}
+}
