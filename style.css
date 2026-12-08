@@ -344,3 +344,24 @@ dialog{color:var(--ink);background:#1e1b2b;width:min(480px,calc(100% - 28px));ma
 :root[data-theme=vice] dialog #share-list label{background:#302045}
 :root[data-theme=vice] .map-hud{background:#281b40f5;color:#f9e3f5;border-color:#c36cae;box-shadow:0 0 13px #cb4e9152}
 :root[data-theme=vice] #toast{background:#2d1d41;color:#f8e9fa;border-color:#d176c2}
+
+.deadline-field small{margin-left:5px;color:var(--muted);font-size:.68rem}
+.deadline-field input{min-width:0}
+#deadline-help{margin-top:4px}
+.mission-deadline{
+ --timer-ink:#ffcf91;--timer-line:#9b724b;--timer-bg:#d9923430;
+ --timer-hot:#ffe2e5;--timer-hot-border:#ef7888;--timer-hot-bg:#8c2e41;
+ display:flex;flex-wrap:wrap;gap:3px 9px;align-items:baseline;width:fit-content;max-width:100%;margin:5px 0 0;padding:5px 8px;
+ border:1px solid var(--timer-line);border-radius:7px;background:var(--timer-bg);color:var(--timer-ink);font-size:13px;line-height:1.2
+}
+.quest-preview .mission-deadline{margin:0}
+.deadline-time{font-weight:700}.deadline-readout{font-variant-numeric:tabular-nums}
+.mission-deadline[data-phase="last-minute"]{
+ color:var(--timer-hot);border-color:var(--timer-hot-border);background:var(--timer-hot-bg);animation:deadline-breathe 2.7s ease-in-out infinite alternate
+}
+.mission-deadline[data-phase="expired"]{color:var(--timer-hot);border-color:var(--timer-hot-border);background:var(--timer-hot-bg)}
+.mission-deadline[data-phase="done"]{color:var(--ink);border-color:var(--edge);background:transparent}
+:root[data-theme=zelda] .mission-deadline{--timer-ink:#66401d;--timer-line:#b5874a;--timer-bg:#e2c88d61;--timer-hot:#741c24;--timer-hot-border:#b65053;--timer-hot-bg:#f3c8b8}
+:root[data-theme=vice] .mission-deadline{--timer-ink:#a7f8ed;--timer-line:#51a8aa;--timer-bg:#2d6b7148}
+@keyframes deadline-breathe{from{box-shadow:0 0 0 0 #e14b6033}to{box-shadow:0 0 0 3px #e14b6018,0 0 9px #e14b6050}}
+@media(prefers-reduced-motion:reduce){.mission-deadline[data-phase="last-minute"]{animation:none}}

@@ -52,11 +52,60 @@ const CENTER=[55.695017,37.662776], homeZoom=()=>matchMedia("(max-width: 760px)"
 const field=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 const uid=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)+Date.now().toString(36);
 const validPoint=(p)=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=85&&Math.abs(p[1])<=180;
+const deadlineOf=t=>Number.isSafeInteger(t)&&t>=946684800000&&t<4102444800000?t:0;
+const deadlineValue=s=>s?deadlineOf(new Date(s).getTime()):0;
+const padTime=n=>String(n).padStart(2,"0");
+function inputDate(t){
+ if(!deadlineOf(t))return "";
+ const d=new Date(t);
+ return d.getFullYear()+"-"+padTime(d.getMonth()+1)+"-"+padTime(d.getDate())+"T"+padTime(d.getHours())+":"+padTime(d.getMinutes());
+}
+const dateShort=new Intl.DateTimeFormat("ru",{day:"numeric",month:"short"});
+const clockShort=new Intl.DateTimeFormat("ru",{hour:"2-digit",minute:"2-digit"});
+let deadlineTick=0;
+function paintDeadline(e,now){
+ const t=Number(e.dataset.deadline);
+ const complete=e.dataset.complete==="yes";
+ const seconds=Math.max(0,Math.ceil((t-now)/1000));
+ const date=new Date(t), today=new Date(now);
+ const label=(date.toDateString()===today.toDateString()?"":dateShort.format(date)+", ")+clockShort.format(date);
+ const phase=complete?"done":t<=now?"expired":seconds<=60?"last-minute":"waiting";
+ const parts=[padTime(Math.floor(seconds/60)%60),padTime(seconds%60)];
+ if(seconds>=3600)parts.unshift(padTime(Math.floor(seconds/3600)%24));
+ const left=(seconds>=86400?Math.floor(seconds/86400)+" д · ":"")+parts.join(":");
+ e.dataset.phase=phase;
+ const stamp=e.querySelector("time"), readout=e.querySelector(".deadline-readout");
+ const heading=phase==="done"?"Миссия выполнена":phase==="expired"?"Время вышло":"Успей до "+label;
+ const detail=phase==="last-minute"?"Время на исходе! · "+left:phase==="waiting"?"Осталось "+left:"";
+ if(stamp.textContent!==heading)stamp.textContent=heading;
+ if(readout.textContent!==detail)readout.textContent=detail;
+ readout.hidden=!detail;
+ return phase==="last-minute"||phase==="waiting";
+}
+function tickDeadlines(){
+ clearTimeout(deadlineTick);deadlineTick=0;
+ const now=Date.now();
+ let active=false;
+ document.querySelectorAll(".mission-deadline").forEach(e=>{if(paintDeadline(e,now))active=true});
+ if(active)deadlineTick=setTimeout(tickDeadlines,1000);
+}
+function deadlineBadge(r){
+ const t=deadlineOf(r.deadline);
+ if(!t)return null;
+ const e=make("div","mission-deadline"),stamp=make("time","deadline-time"),readout=make("span","deadline-readout");
+ e.dataset.deadline=String(t);e.dataset.complete=done.has(r.id)?"yes":"no";
+ stamp.dateTime=new Date(t).toISOString();
+ readout.setAttribute("role","timer");
+ e.append(stamp,readout);
+ if(paintDeadline(e,Date.now())&&!deadlineTick)deadlineTick=setTimeout(tickDeadlines,1000);
+ return e;
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tickDeadlines()});
 function clean(v){
  if(!v||typeof v!=="object")return null;
  const title=field(v.title,60),id=field(v.id,48);
  if(!title||!/^[\w-]{1,48}$/.test(id))return null;
- return {id,title,kind:Object.hasOwn(C,v.kind)?v.kind:"other",note:field(v.note,200),place:field(v.place,70),point:validPoint(v.point)?v.point.map(n=>+n.toFixed(5)):null,...(rewardOf(v.reward)?{reward:v.reward}:{}),...(field(v.sender,30)?{sender:field(v.sender,30)}:{}),...(field(v.recipient,30)?{recipient:field(v.recipient,30)}:{})};
+ return {id,title,kind:Object.hasOwn(C,v.kind)?v.kind:"other",note:field(v.note,200),place:field(v.place,70),point:validPoint(v.point)?v.point.map(n=>+n.toFixed(5)):null,...(rewardOf(v.reward)?{reward:v.reward}:{}),...(field(v.sender,30)?{sender:field(v.sender,30)}:{}),...(field(v.recipient,30)?{recipient:field(v.recipient,30)}:{}),...(deadlineOf(v.deadline)?{deadline:v.deadline}:{})};
 }
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -77,7 +126,7 @@ async function shortToken(rows){
  const legacy=token(rows);
  if(!globalThis.CompressionStream)return legacy;
  try{
-  const data=rows.map(r=>[r.title,kindOrder.indexOf(r.kind),r.note,r.place,r.point?.map(n=>Math.round(n*1e5))??null,rewardOf(r.reward),...(r.sender||r.recipient?[[r.sender||"",r.recipient||""]]:[])]);
+  const data=rows.map(r=>[r.title,kindOrder.indexOf(r.kind),r.note,r.place,r.point?.map(n=>Math.round(n*1e5))??null,rewardOf(r.reward),...(r.deadline?[[r.sender||"",r.recipient||""],r.deadline]:r.sender||r.recipient?[[r.sender||"",r.recipient||""]]:[])]);
   const source=new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream("deflate"));
   const compact="z."+b64(new Uint8Array(await new Response(source).arrayBuffer()));
   return compact.length<legacy.length?compact:legacy;
@@ -100,11 +149,11 @@ async function decodeAny(code){
  const payload=JSON.parse(await lengthLimitedText(new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate")),32000));
  if(!Array.isArray(payload)||!payload.length||payload.length>LIMIT)throw Error();
  const res=payload.map((r,i)=>{
-  if(!Array.isArray(r)||(r.length!==6&&r.length!==7)||!Number.isInteger(r[1])||!kindOrder[r[1]])return null;
+  if(!Array.isArray(r)||(r.length<6||r.length>8)||!Number.isInteger(r[1])||!kindOrder[r[1]])return null;
   if(r[4]!==null&&(!Array.isArray(r[4])||r[4].length!==2||!r[4].every(Number.isInteger)))return null;
   const p=r[4]?.map(n=>n/1e5)??null;
   if(p&&!validPoint(p))return null;
-  return clean({id:"mission-"+i,title:r[0],kind:kindOrder[r[1]],note:r[2],place:r[3],point:p,reward:r[5],sender:Array.isArray(r[6])?r[6][0]:null,recipient:Array.isArray(r[6])?r[6][1]:null});
+  return clean({id:"mission-"+i,title:r[0],kind:kindOrder[r[1]],note:r[2],place:r[3],point:p,reward:r[5],sender:Array.isArray(r[6])?r[6][0]:null,recipient:Array.isArray(r[6])?r[6][1]:null,deadline:r[7]});
  });
  if(res.some(x=>!x))throw Error();return res;
 }
@@ -340,6 +389,7 @@ function questPreview(r){
   if(r.recipient)meta.append(make("span","quest-to","Для: "+r.recipient));
   box.append(meta);
  }
+ const timer=deadlineBadge(r);if(timer)box.append(timer);
  if(r.note)box.append(make("div","quest-text",r.note));
  if(r.recipient)box.append(make("small","quest-to-footer","Для: "+r.recipient));
  if(r.place)box.append(make("small","quest-place",r.place));
@@ -401,6 +451,7 @@ function render(){
  open.className="card-open";open.setAttribute("aria-label","Показать миссию: "+r.title);const b=make("span","badge");b.innerHTML=glyph(r.kind);b.setAttribute("aria-hidden","true");
  const name=make("div");name.append(make("span","type",label),make("h3","",r.title));open.append(b,name);card.append(open);
  if(rewardOf(r.reward))card.append(hearts(r.reward));
+ const timer=deadlineBadge(r);if(timer)card.append(timer);
  if(r.note)card.append(make("p","",r.note));if(r.place||r.point)card.append(make("div","place",r.place||(r.point.join(", "))));
  const ops=make("div","card-ops");card.append(ops);
  action(done.has(r.id)?"Вернуть в список":"Готово",()=>{if(done.has(r.id))done.delete(r.id);else done.add(r.id);if(!write(KEY+":"+ns+":done",[...done]))ping("Отметка не сохранилась");render()},ops);
@@ -474,7 +525,7 @@ for(let n=0;n<=3;n++){
 }
 let pending=null,pendingSkin="";
 function openEditor(r){const m=$("mission-form").elements;r=r||{title:"",kind:"other",note:"",place:"",point:null};
- discardPresetUndo();$("more-quests").open=false;editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;
+ discardPresetUndo();$("more-quests").open=false;editId=r.id??null;point=r.point;m.title.value=r.title;m.note.value=r.note;m.place.value=r.place;m.deadline.value=inputDate(r.deadline);
  const profile=read(KEY+":last-profile",{sender:"Люсия",recipient:"Данте"});m.sender.value=r.sender??(!r.id?field(profile.sender,30):"");m.recipient.value=r.recipient??(!r.id?field(profile.recipient,30):"");
  $("quest-profile").open=false;syncAvatar();
  m.reward.value=String(rewardOf(r.reward));m.kind.value=r.kind;
@@ -489,7 +540,7 @@ function paintPoint(){
  if(!draftMarker)return;
  if(!point||!$("editor").open){draftMarker.clearLayers();pending=null;return}
  const m=$("mission-form").elements;
- const r={kind:m.kind.value||"other",reward:Number(m.reward.value),title:m.title.value,note:m.note.value,place:m.place.value,sender:m.sender.value,recipient:m.recipient.value};
+ const r={kind:m.kind.value||"other",reward:Number(m.reward.value),title:m.title.value,note:m.note.value,place:m.place.value,sender:m.sender.value,recipient:m.recipient.value,deadline:deadlineValue(m.deadline.value)};
  const skin=r.kind+":"+r.reward;
  if(!pending){
   pending=L.marker(point,{icon:pinIcon(r,"drafting"),interactive:false,keyboard:false}).addTo(draftMarker);pendingSkin=skin;showPreview(pending,r);
@@ -499,7 +550,7 @@ function paintPoint(){
   pending.setTooltipContent(questPreview(r));positionPreview();
  }
 }
-for(const n of ["title","note","place","sender","recipient"])$("mission-form").elements[n].addEventListener("input",()=>{if(n==="title"||n==="note")discardPresetUndo();if(n==="sender")syncAvatar();paintPoint()});
+for(const n of ["title","note","place","sender","recipient","deadline"])$("mission-form").elements[n].addEventListener("input",()=>{if(n==="title"||n==="note")discardPresetUndo();if(n==="sender")syncAvatar();paintPoint()});
 $("add").onclick=()=>openEditor();
 $("fit").onclick=fit;
 const locateButton=$("locate-me");
@@ -542,7 +593,7 @@ $("editor").addEventListener("close",()=>{document.body.classList.remove("editin
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("editor").open&&!$("theme-picker").open&&!$("sharing").open&&!$("deletion").open){e.preventDefault();$("editor").close()}});
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.close).close()));
 $("mission-form").onsubmit=e=>{
- e.preventDefault();const m=e.currentTarget.elements,r=clean({id:editId||uid(),title:m.title.value,kind:m.kind.value,note:m.note.value,place:m.place.value,reward:Number(m.reward.value),sender:m.sender.value,recipient:m.recipient.value,point});
+ e.preventDefault();const m=e.currentTarget.elements,r=clean({id:editId||uid(),title:m.title.value,kind:m.kind.value,note:m.note.value,place:m.place.value,reward:Number(m.reward.value),sender:m.sender.value,recipient:m.recipient.value,deadline:deadlineValue(m.deadline.value),point});
  if(!r){ping("Добавь название");return}
  if(!editId&&rows.length>=60){ping("В доске помещается до 60 миссий");return}
  if(saveRows(editId?rows.map(x=>x.id===editId?r:x):[...rows,r])){write(KEY+":last-profile",{sender:r.sender||"",recipient:r.recipient||""});$("editor").close();activate(r)}
